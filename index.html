@@ -2954,9 +2954,12 @@ window.__CHARPOET__={"山":{"m":"大地隆起之高","img":"厚重不移","q":"�
       var kIdx = info.indexOf(k);
       var otherIdx = kIdx === 0 ? 1 : 0;
       var other = g[otherIdx];
+      /* 注意：语料对象里没有 c 字段，字要从 g 里取。
+         之前写 k.c 取到 undefined，渲染成「undefined」秀丽——这就是那个 bug。 */
+      var kChar = g[kIdx] ? g[kIdx].c : '';
       var otherText = other ? other.c : '';
       return {
-        text: '「' + k.c + '」' + k.m + '，' + k.img +
+        text: '「' + kChar + '」' + (k.m || '') + '，' + (k.img || '') +
           (otherText ? '；「' + otherText + '」这一字不作典故看，只作陪衬，把重心让给前者' : '') +
           '。这种一主一次的搭配，反而比两字都用力的名字耐读。',
         quoted: k.q || ''
@@ -3106,6 +3109,13 @@ window.__CHARPOET__={"山":{"m":"大地隆起之高","img":"厚重不移","q":"�
       parts.push('还有一点容易被忽略：这个名字写法不一样，但读音和「' + ph.ranked + '」完全相同（' +
         srcLabel(ph.src) + '第 ' + ph.rank + ' 位）。重名从来不是「写得一样」才算，而是「叫起来一样」——' +
         '点名的时候只听声音，不看字。要真想要辨识度，得换读音，光换字没用。');
+    } else if (res.histFreq) {
+      /* 有官方名级人数时，必须说出来——这是最硬的依据。
+         旧代码只判断「有没有上榜」，导致「秀英」216.9 万人却走进「可以放心用」分支。 */
+      parts.push('需要提醒的是重名：<b>全国有约 ' + res.histFreq.v + ' 万人用过「' + res.given + '」</b>' +
+        '（数据来自公安部全国姓名报告的名级统计）。这个量级意味着从幼儿园到单位，' +
+        '一生中会遇到相当多的同名者。它不是「好不好听」的问题，而是「辨识度够不够」的问题。' +
+        '如果家里不介意，名字本身没问题；如果希望孩子有自己的辨识度，建议换一个方向，而不是只改一个字。');
     } else if (res.hotChars.length >= 2) {
       parts.push('名字里用了 ' + res.hotChars.length + ' 个近年常见字（' + res.hotChars.map(function (o) { return o.c; }).join('、') +
         '）。这说明不了名字本身是网红名，但同班出现同字同学的概率会高一些。');
@@ -3114,7 +3124,10 @@ window.__CHARPOET__={"山":{"m":"大地隆起之高","img":"厚重不移","q":"�
     /* 结论 */
     var hard = res.hom.length || res.diaHits.length || res.trapHit || res.pyHits.length;
     var heavyLv = l2.some(function (x) { return x.tier !== '免' && x.tier !== '轻'; }) || lv.strokePen >= 4;
-    var crowded = res.rankHits.length > 0 || res.phoneticHits.length > 0;
+    /* 拥挤判定必须包含「官方人数」：上榜只是热度证明，
+       而「全国 200 万人用过」才是真正的撞名规模。 */
+    var crowded = res.rankHits.length > 0 || res.phoneticHits.length > 0 ||
+      (res.histFreq && res.histFreq.v >= 10);
     if (!hard && !heavyLv && !crowded && last.ping && res.total >= 88) {
       parts.push('<b>结论：不需要改。</b>音、形、义都照顾到了，剩下的交给时间，让它慢慢长出分量。');
     } else if (hard) {
@@ -3460,7 +3473,16 @@ window.__CHARPOET__={"山":{"m":"大地隆起之高","img":"厚重不移","q":"�
     /* ⑤ 网红名 */
     var rh = res.rankHits[0];
     var netD;
-    if (rh) {
+    /* 最优先：有官方名级人数时，无论有没有上榜都要说清楚。
+       「张秀英」216.9 万人却因不在新生儿榜而显示「未进榜 ✓ 2/20」，是明显的自相矛盾。 */
+    if (res.histFreq && res.histFreq.v >= 10) {
+      netD = '「' + res.given + '」在<b>全国有约 ' + res.histFreq.v + ' 万人使用</b>' +
+        '（公安部全国姓名报告·名级统计）。' +
+        (rh ? '同时它也在' + srcLabel(rh.src) + '排第 ' + rh.rank + ' 位。' : '') +
+        '这个量级的重名不是「可能撞」，而是<b>从幼儿园到职场一定会反复遇到</b>。' +
+        '名字本身不一定不好，但辨识度会被大量同名者摊薄——' +
+        '这是在取名时最该被权衡的一件事。';
+    } else if (rh) {
       netD = '「' + res.given + '」直接出现在 <span class="ev">' + srcLabel(rh.src) + '</span> 用名统计的第 ' + rh.rank + ' 位' +
         (res.rankHits.length > 1 ? '，共命中 ' + res.rankHits.length + ' 份榜单' : '') + '。和同一届孩子重名的概率显著偏高——同一批人从幼儿园排到高考。';
     } else if (res.phoneticHits.length) {
@@ -3487,12 +3509,14 @@ window.__CHARPOET__={"山":{"m":"大地隆起之高","img":"厚重不移","q":"�
     }
     rows.push({
       no: '05', t: '网红名 / 重名',
-      pill: rh ? (rh.src.indexOf('全国') === 0 && rh.rank <= 3 ? 'p-bad' : 'p-mid')
-        : (res.netBasis === 'nodata' ? 'p-mid' : (res.hotChars.length >= 2 ? 'p-mid' : 'p-ok')),
+      pill: (res.histFreq && res.histFreq.v >= 100) ? 'p-bad'
+        : (rh ? (rh.src.indexOf('全国') === 0 && rh.rank <= 3 ? 'p-bad' : 'p-mid')
+          : (res.netBasis === 'nodata' ? 'p-mid' : (res.hotChars.length >= 2 ? 'p-mid' : 'p-ok'))),
       pillTxt: rh ? (rh.src.replace('·', ' ') + ' 第' + rh.rank + ' ✗')
-        : (res.phoneticHits.length ? '与「' + res.phoneticHits[0].ranked + '」同音'
-          : (res.netBasis === 'nodata' ? '无数据 △'
-            : (res.hotChars.length >= 2 ? '含高频字' : '未进榜 ✓'))),
+        : (res.histFreq && res.histFreq.v >= 10 ? ('全国 ' + res.histFreq.v + ' 万人用过 ✗')
+          : (res.phoneticHits.length ? '与「' + res.phoneticHits[0].ranked + '」同音'
+            : (res.netBasis === 'nodata' ? '无数据 △'
+              : (res.hotChars.length >= 2 ? '含高频字' : '未进榜 ✓')))),
       d: netD, s: s.net, m: 20
     });
 
@@ -3841,7 +3865,10 @@ window.__CHARPOET__={"山":{"m":"大地隆起之高","img":"厚重不移","q":"�
     else bad.push(heavyLv.map(function (x) { return '「' + x.c + '」笔画偏重'; }).join('、'));
     if (s.multi >= 14) good.push('无多音字'); else bad.push('含多音字');
     if (s.hom >= 20) good.push('无语内谐音'); else bad.push('谐音有风险');
-    if (s.net >= 18) good.push('非网红爆款名'); else bad.push('与热门榜单撞名');
+    if (s.net >= 18) good.push('非网红爆款名');
+    else if (res.histFreq && res.histFreq.v >= 10) bad.push('全国 ' + res.histFreq.v + ' 万人用过「' + res.given + '」，重名规模大');
+    else if (res.rankHits.length) bad.push('进了新生儿爆款名榜');
+    else bad.push('重名压力偏高');
     if (s.dia >= 14) good.push('四区方言未命中'); else bad.push('方言谐音命中');
     if (s.trap >= 14) good.push('姓氏无雷区'); else bad.push('姓氏连读有雷');
     if (res.pyHits.length) bad.push('拼音连写有英文负面串');
