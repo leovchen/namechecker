@@ -317,7 +317,12 @@ footer b{color:var(--ink2);font-weight:600;letter-spacing:.04em}
 .lg-group:first-child{padding-top:0}
 .lg-check span{color:var(--ink2)}
 .lg-check b{font-weight:600;font-size:12px}
-.calc-note{font-size:11.5px;line-height:1.85;color:var(--ink2);margin-top:10px;padding:9px 11px;background:rgba(0,0,0,.025);border-radius:2px}
+.calc-note{
+  font-size:11.5px;line-height:1.85;color:var(--ink2);
+  margin-top:12px;padding:12px 14px;
+  background:rgba(0,0,0,.085);border:1px solid rgba(0,0,0,.06);
+  border-radius:3px;
+}
 .calc-note b{color:var(--ink)}
 .total-row{
   display:flex;justify-content:space-between;font-size:13.5px;padding:9px 0;
@@ -3878,7 +3883,11 @@ window.__CHARPOET__={"山":{"m":"大地隆起之高","img":"厚重不移","q":"�
     if (s.net >= 18) good.push('非网红爆款名');
     else if (res.histFreq && res.histFreq.v >= 10) bad.push('全国 ' + res.histFreq.v + ' 万人用过「' + res.given + '」，重名规模大');
     else if (res.rankHits.length) bad.push('进了新生儿爆款名榜');
-    else bad.push('重名压力偏高');
+    /* 分档说人话：16/20 只是「有一点常见」，不能说成「压力偏高」——
+       16 分对应的是「含 2 个高频字」，扣 4 分，属于轻微提示。 */
+    else if (s.net >= 16) bad.push('含 ' + (res.hotChars.length || 2) + ' 个近年高频字，属于常见名，不算网红');
+    else if (s.net >= 14) bad.push('用字偏常见，同辈里撞字概率偏高');
+    else bad.push('重名压力明显偏高');
     if (s.dia >= 14) good.push('四区方言未命中'); else bad.push('方言谐音命中');
     if (s.trap >= 14) good.push('姓氏无雷区'); else bad.push('姓氏连读有雷');
     if (res.pyHits.length) bad.push('拼音连写有英文负面串');
