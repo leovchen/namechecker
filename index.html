@@ -436,6 +436,10 @@ footer b{color:var(--ink2);font-weight:600;letter-spacing:.04em}
 
 /* ---------- score note ---------- */
 .hero-body .summary-line{margin:0;color:var(--ink2);font-size:15px;line-height:1.85;max-width:560px}
+.empty-hint{
+  padding:26px 28px;font-size:14.5px;line-height:1.95;color:var(--ink2);
+  background:var(--paper2);border:1px dashed var(--line);border-radius:3px;text-align:center;
+}
 .score-note{
   margin:14px 0 0 !important;font-size:12.5px !important;line-height:1.85 !important;
   color:var(--ink2);background:rgba(176,137,79,.07);border-left:2px solid var(--gold);
@@ -1832,24 +1836,44 @@ window.__CHARPOET__={"山":{"m":"大地隆起之高","img":"厚重不移","q":"�
     var netScore = 20;
     var netBasis = 'none';      /* 记录本维度结论依据，供界面说明 */
 
-    if (histFreq) {
-      /* 有官方人数：人数越多扣越重，这是最硬的依据 */
+    /* 关键：人数与排名是两件事，必须取「更严重」的那个。
+       「沐宸」全国 2.3 万人（存量不算最大），但它是 2021 年男名第 1——
+       这意味着同一届孩子里密度极高，撞名概率远高于人数排名。
+       旧代码只按人数判，导致全国第 1 只扣 3 分，与「显著偏高」的文案自相矛盾。 */
+    var rankBest = rankHits.length ? rankHits.reduce(function (a, b) {
+      return a.rank <= b.rank ? a : b;
+    }) : null;
+    var rankPen = 0;
+    if (rankBest) {
+      var isNational = rankBest.src.indexOf('全国') === 0;
+      if (rankBest.rank === 1) rankPen = isNational ? 18 : 13;
+      else if (rankBest.rank <= 3) rankPen = isNational ? 15 : 11;
+      else if (rankBest.rank <= 10) rankPen = isNational ? 10 : 7;
+      else rankPen = isNational ? 6 : 4;
+      /* 命中榜单数量也是强度信号：同辈里多地都上榜，说明热得更广 */
+      if (rankHits.length >= 4) rankPen += 2;
+      if (rankHits.length >= 6) rankPen += 2;
+    }
+
+    if (histFreq && rankPen) {
+      /* 有官方人数 + 有榜内排名 → 取更严重的那个，并说明依据 */
+      var penByFreq = histFreq.pen;
+      var pen = Math.max(penByFreq, rankPen);
+      netScore = Math.max(2, 20 - pen);
+      netBasis = rankPen >= penByFreq ? 'rank' : 'freq';
+    } else if (histFreq) {
+      /* 只有人数：人数越多扣越重 */
       netScore = Math.max(2, 20 - histFreq.pen);
       netBasis = 'freq';
-    } else if (rankHits.length) {
-      var best = rankHits.reduce(function (a, b) { return a.rank <= b.rank ? a : b; });
-      var national = best.src.indexOf('全国') === 0;
-      netScore = national ? (best.rank <= 3 ? 2 : 4) : (best.rank <= 3 ? 6 : 9);
-      netBasis = 'rank';
     } else if (phoneticHits.length) {
       /* 同音不同字：字形独一份，但点名时与前者无法区分，重名体验几乎一样 */
       var pb = phoneticHits.reduce(function (a, b) { return a.rank <= b.rank ? a : b; });
       var pn = pb.src.indexOf('全国') === 0;
       netScore = pn ? (pb.rank <= 3 ? 4 : 7) : (pb.rank <= 3 ? 8 : 11);
       netBasis = 'phonetic';
-    } else if (hotChars.length >= 3) netScore = 14;      /* 三个爆款字才明显拉高撞名率 */
-    else if (hotChars.length === 2) netScore = 16;
-    else if (hotChars.length === 1) netScore = 18.5;
+    } else if (hotChars.length >= 3) { netScore = 14; netBasis = 'hot'; }
+    else if (hotChars.length === 2) { netScore = 16; netBasis = 'hot'; }
+    else if (hotChars.length === 1) { netScore = 18.5; netBasis = 'hot'; }
     else {
       /* 未收录 ≠ 干净。给「无数据」档：13/20（相当于承认「查不到」），
          并在界面明确写出「未收录，无法判断」，而不是给 20 分暗示「不重名」。 */
@@ -3172,7 +3196,9 @@ window.__CHARPOET__={"山":{"m":"大地隆起之高","img":"厚重不移","q":"�
     /* 输入框为空时给明确指引，而不是无声无息重算一遍 */
     if (!v) {
       box.hidden = false;
-      box.innerHTML = '<div class="err">输入框是空的。请先输入一个姓名，比如「李沐宸」，再点检测。</div>';
+      /* 空输入不是「错误」，只是还没开始。用中性提示，不用红色报错框。 */
+      box.innerHTML = '<div class="empty-hint">在上方输入一个姓名（姓 + 名，两字三字都可以），点「开始检测」。' +
+        '不确定填什么，可以点下面的示例名先试一次。</div>';
       $('#nameInput').focus();
       return;
     }
@@ -3449,13 +3475,24 @@ window.__CHARPOET__={"山":{"m":"大地隆起之高","img":"厚重不移","q":"�
     } else if (res.hotChars.length === 1) {
       netD = '含 1 个近年高频字「' + res.hotChars[0].c + '」。单个高频字是很常见的事，' +
         '<b>不构成网红名</b>，这项接近满分，只做轻微提示。';
+    } else if (res.netBasis === 'nodata') {
+      /* 「查不到」必须说成「查不到」，不能说成「没问题」。
+         这是测评报告最核心的一条批评：把未收录当成不重名，会给出方向相反的结论。 */
+      netD = '<b>这个组合不在现有数据里，无法判断。</b>本项只覆盖公安部公布的历年高频名（含全国名级人数）' +
+        '与 26 份新生儿爆款名榜，此外的名字没有可用的重名数据——' +
+        '「查不到」不等于「不重名」，也不等于「重名」。' +
+        '想知道真实人数，请到公安部「互联网+政务服务」平台的「查询同名人数」查，那个数字才是准的。';
     } else {
-      netD = '未命中公安部及各地公安部门公布的新生儿用名榜，也不含近五年爆款字，重名概率处于低位。';
+      netD = '未命中公安部及各地公安部门公布的新生儿用名榜，也不含近五年爆款字。';
     }
     rows.push({
-      no: '05', t: '网红名 / 重名', pill: rh ? (rh.src.indexOf('全国') === 0 && rh.rank <= 3 ? 'p-bad' : 'p-mid') : (res.hotChars.length >= 2 ? 'p-mid' : 'p-ok'),
+      no: '05', t: '网红名 / 重名',
+      pill: rh ? (rh.src.indexOf('全国') === 0 && rh.rank <= 3 ? 'p-bad' : 'p-mid')
+        : (res.netBasis === 'nodata' ? 'p-mid' : (res.hotChars.length >= 2 ? 'p-mid' : 'p-ok')),
       pillTxt: rh ? (rh.src.replace('·', ' ') + ' 第' + rh.rank + ' ✗')
-        : (res.phoneticHits.length ? '与「' + res.phoneticHits[0].ranked + '」同音' : (res.hotChars.length >= 2 ? '含高频字' : '未进榜 ✓')),
+        : (res.phoneticHits.length ? '与「' + res.phoneticHits[0].ranked + '」同音'
+          : (res.netBasis === 'nodata' ? '无数据 △'
+            : (res.hotChars.length >= 2 ? '含高频字' : '未进榜 ✓'))),
       d: netD, s: s.net, m: 20
     });
 
@@ -3816,8 +3853,12 @@ window.__CHARPOET__={"山":{"m":"大地隆起之高","img":"厚重不移","q":"�
     return t;
   }
 
-  $('#nameInput').value = '李沐宸';
-  run();
+  /* 打开即空：不预填任何姓名，也不自动跑检测。
+     这个工具的定位是「用户输入自己的名字才检测」，
+     预填示例名会让人误以为那是一个已经检测过的结果页。 */
+  $('#nameInput').value = '';
+  $('#result').innerHTML = '';
+  $('#nameInput').focus();
 })();
 </script>
 </body>
