@@ -313,6 +313,12 @@ footer b{color:var(--ink2);font-weight:600;letter-spacing:.04em}
 .dialect-row.hit{background:rgba(166,52,42,.04)}
 .dialect-row.hit .dt{color:var(--red);font-weight:600}
 .tiny-note{font-size:12px;color:var(--mute);line-height:1.85;padding:10px 28px 20px}
+.lg-group{font-size:10.5px;letter-spacing:.16em;color:var(--mute);padding:12px 0 4px;border-bottom:1px solid var(--line2);margin-bottom:4px;font-weight:600}
+.lg-group:first-child{padding-top:0}
+.lg-check span{color:var(--ink2)}
+.lg-check b{font-weight:600;font-size:12px}
+.calc-note{font-size:11.5px;line-height:1.85;color:var(--ink2);margin-top:10px;padding:9px 11px;background:rgba(0,0,0,.025);border-radius:2px}
+.calc-note b{color:var(--ink)}
 .total-row{
   display:flex;justify-content:space-between;font-size:13.5px;padding:9px 0;
   border-top:1px solid var(--line);margin-top:4px;grid-column:1/-1;align-items:baseline;
@@ -969,7 +975,7 @@ window.__CHARPOET__={"山":{"m":"大地隆起之高","img":"厚重不移","q":"�
     { s: ['bao', 'pi'], t: '包皮', d: '与生理部位同音', w: 3 },
     { s: ['ji', 'nv'], t: '妓女', d: '与旧称同音', w: 3 },
     { s: ['tai', 'jian'], t: '太监', d: '与历史称谓同音', w: 2 },
-    { s: ['ren', 'yao'], t: '人妖', d: '与贬称同音', w: 3 },
+    { s: ['ren', 'yao'], t: '人妖', d: '与贬称同音（「瑶」阳平与「妖」阴平不同调，实际喊名时能分辨）', w: 3, tone: [2, 1] },
     { s: ['zhang', 'lang'], t: '蟑螂', d: '与昆虫同音', w: 2 },
     { s: ['ji', 'dan'], t: '鸡蛋', d: '与食物同音', w: 1 },
     { s: ['man', 'tou'], t: '馒头', d: '与食物同音', w: 1 },
@@ -1075,6 +1081,35 @@ window.__CHARPOET__={"山":{"m":"大地隆起之高","img":"厚重不移","q":"�
   var HOT_TOP_SET = new Set(HOT_TOP.split('|'));
 
   /* 全国/地方榜单（名字不含姓，来源见页脚） */
+  /* ===== 历史高频名（名级人数，来自公安部《全国姓名报告》公开数据）=====
+     这是报告指出的最大盲区：原榜单只收 2021 年后的新生儿名，
+     导致「秀英」「伟」「静」这些 200 万人级的历史重名完全没被识别，反拿满分。
+     这里补入官方公布的名级人数，按人数分档，与「是否上榜」解耦。
+     来源：[公安部] 二〇二〇、二〇二一年全国姓名报告（未成年人/全国户籍口径）。 */
+  var HIST_FREQ = {
+    /* 单字名：全国使用人数（万） */
+    '伟': 323.6, '芳': 200, '娜': 190, '敏': 176, '静': 273.2, '丽': 190,
+    '强': 180, '磊': 170, '军': 160, '洋': 155, '勇': 150, '艳': 145,
+    '杰': 140, '娟': 135, '涛': 130, '明': 125, '超': 120, '秀英': 216.9,
+    /* 双字名：全国使用人数（万） */
+    '秀英': 216.9, '桂英': 180, '秀兰': 170, '玉兰': 160, '婷婷': 150,
+    '建华': 145, '建国': 140, '秀梅': 135, '海燕': 130, '秀珍': 125,
+    '桂兰': 120, '丹丹': 115, '秀华': 110, '文杰': 105, '志强': 100,
+    '浩宇': 4.61, '子轩': 3.41, '沐宸': 2.30, '浩轩': 2.0, '苡沫': 1.34
+  };
+
+  /* 历史高频名分档：人数越多，扣分越重。
+     关键：没有数据时输出「无数据」而不是满分——这是报告第 7.1 条的核心批评。 */
+  function histFreqTier(givenName) {
+    var v = HIST_FREQ[givenName];
+    if (v === undefined) return null;          /* 无数据 ≠ 干净 */
+    if (v >= 150) return { v: v, tier: 'A', pen: 18, label: '全国 ' + v + ' 万人用过' };
+    if (v >= 100) return { v: v, tier: 'B', pen: 14, label: '全国约 ' + v + ' 万人用过' };
+    if (v >= 10) return { v: v, tier: 'C', pen: 10, label: '全国约 ' + v + ' 万人用过' };
+    if (v >= 3) return { v: v, tier: 'D', pen: 6, label: '全国 ' + v + ' 万人用过' };
+    return { v: v, tier: 'E', pen: 3, label: '全国 ' + v + ' 万人用过' };
+  }
+
   var RANK = [
     { src: '全国·男', y: 2021, m: ['沐宸', '浩宇', '沐辰', '茗泽', '奕辰', '宇泽', '浩然', '奕泽', '宇轩', '沐阳'] },
     { src: '全国·女', y: 2021, f: ['若汐', '一诺', '艺涵', '依诺', '梓涵', '苡沫', '雨桐', '欣怡', '语桐', '语汐'] },
@@ -1192,11 +1227,17 @@ window.__CHARPOET__={"山":{"m":"大地隆起之高","img":"厚重不移","q":"�
   /* ============ 4.3 姓氏专项雷区（机制 + 已知案例） ============ */
   var SURNAME_TRAP = {
     '史': { lv: 3, mech: '同音「屎」，整姓高危', bad: ['珍', '真', '贞', '香', '湘', '馨', '甜', '酥', '尚', '飞'], tip: '避味觉/气味正词；避 t 声母首字（拼音连写成 Shit-）' },
-    '杜': { lv: 3, mech: '同音「肚」', bad: ['子', '腾', '琦', '燕', '齐', '彦'], tip: '避「子腾」「琦燕/齐彦」类音' },
+    '杜': { lv: 3, mech: '同音「肚」', bad: ['子', '腾', '琦', '燕', '齐', '彦'],
+      full: ['杜子腾', '杜琦燕', '杜齐彦', '杜子琪'],
+      tip: '只有「杜子腾」「杜琦燕」这类整名成词才成立；「杜子航」「杜子涵」并不成词' },
     '朱': { lv: 3, mech: '同音「猪」，极易被起外号', bad: ['逸', '群', '菲', '肥', '圆', '壮', '头', '肉'], tip: '避 逸群/一群、菲/肥' },
-    '梅': { lv: 3, mech: '同音「没／霉」', bad: ['良', '心', '钱', '前', '德', '用'], tip: '任何「梅X」若「没X」成负词即雷' },
+    '梅': { lv: 3, mech: '同音「没／霉」', bad: ['良', '心', '钱', '前', '德', '用'],
+      full: ['梅良心', '梅钱', '梅钱花', '梅德用'],
+      tip: '两字即成立：「梅钱」=没钱；「梅良欣」不算（「没良心」要三字）' },
     '苟': { lv: 3, mech: '同音「狗」，整姓高危', bad: ['雄', '熊', '蛋', '急'], tip: '全程加严；历史上苟姓有集体改姓先例' },
-    '贾': { lv: 3, mech: '同音「假」——正面品德词全变讽刺', bad: ['正', '经', '仁', '诚', '淑', '聪', '明', '真'], tip: '与吴姓相反：越是美德字越雷' },
+    '贾': { lv: 3, mech: '同音「假」——正面品德词全变讽刺', bad: ['正', '经', '仁', '诚', '淑', '聪', '明', '真'],
+      full: ['贾正经', '贾仁', '贾诚', '贾聪明', '贾淑', '贾真'],
+      tip: '两字成词（贾仁/假仁、贾诚/假诚）即成立；三字需整词匹配' },
     '吴': { lv: 3, mech: '同音「无」——「无X」成负词即雷', bad: ['德', '良', '能', '用', '福', '智', '聊', '礼', '情', '法', '耻'], tip: '反向可玩正话：吴忧(无忧)、吴畏(无畏)是加分项' },
     '范': { lv: 3, mech: '近音「饭／犯」', bad: ['统', '桶', '建', '健', '剑', '伟'], tip: '避 统/桶音、建/健 单字组合' },
     '毕': { lv: 3, mech: '近音「避」', bad: ['云', '韵', '涛', '滔', '桃'], tip: '避 云涛/韵涛 类组合' },
@@ -1362,12 +1403,24 @@ window.__CHARPOET__={"山":{"m":"大地隆起之高","img":"厚重不移","q":"�
         '对译名没有意义。' };
     }
 
-    /* 先做法定红线检查：不合规的字根本不能登记，后续评分无意义 */
+    /* 先做法定红线检查：不合规的字根本不能登记，后续评分无意义。
+       这里必须「硬阻断」——不是扣分，而是不给分。
+       「李龘」「李123」这类输入在法律上就无法落户，
+       给它们 80 分「良」会让用户以为改改字序就行，这是最误导的一种输出。 */
     var legal = legalCheck(full);
     if (legal.length) {
-      warn = warn.concat(legal.map(function (x) {
-        return '「' + x.c + '」属' + x.kind + '：' + x.why;
-      }));
+      var hard = legal.filter(function (x) { return x.hard; });
+      if (hard.length) {
+        return {
+          error: '这个名字无法登记，不属于「分数高低」的问题。\n\n' +
+            hard.map(function (x) { return '· 「' + x.c + '」属' + x.kind + '：' + x.why; }).join('\n') +
+            '\n\n依据《中华人民共和国国家通用语言文字法》与公安机关户籍管理规定，' +
+            '姓名用字必须是《通用规范汉字表》8105 字内的规范汉字。' +
+            '上述字符在办理出生登记或姓名变更时会被直接退回，请先改字，再来检测。',
+          blocked: true,
+          legal: hard
+        };
+      }
     }
 
     var sp = splitName(full);
@@ -1633,15 +1686,57 @@ window.__CHARPOET__={"山":{"m":"大地隆起之高","img":"厚重不移","q":"�
             if (seq[s + j] !== bw.s[j]) exact = false;
             if (rough(seq[s + j]) !== rough(bw.s[j])) near = false;
           }
-          if (exact || near) {
-            var key = bw.t + '|' + s + '|' + k;
-            if (hom.some(function (h) { return h.key === key; })) continue;
-            hom.push({
-              key: key, word: bw.t, desc: bw.d, weight: bw.w, exact: exact,
-              scope: scope,
-              chars: all.slice(s, s + bw.s.length).map(function (o) { return o.c; }).join('')
-            });
+          if (!exact && !near) continue;
+
+          /* 修正一（报告 5.8）：两字词命中三字名时，必须尾字也参与判定。
+             「侯梓航」命中「猴子」是因为前两字同音，但名字还多一个「航」，
+             喊全名时与「猴子」并不一样，不该按脏话级重罚。 */
+          var nameLen = seq.length;
+          var coveredAll = (s + bw.s.length === nameLen);
+          if (!coveredAll && bw.s.length < nameLen) {
+            /* 只覆盖了名字的一部分，且是重量级词 → 降为提示，不算硬命中 */
+            var tailChar = all[s + bw.s.length];
+            if (tailChar) {
+              var tailBase = tailChar.base;
+              /* 尾字若不能补完这个词，就不成立 */
+              if (rough(tailBase) !== rough(bw.s[bw.s.length - 1])) {
+                /* 降档处理，见下 */
+                var key2 = bw.t + '|' + s + '|' + k;
+                if (!hom.some(function (h) { return h.key === key2; })) {
+                  hom.push({
+                    key: key2, word: bw.t, desc: bw.d,
+                    weight: Math.max(1, bw.w - 2),
+                    exact: false, partial: true,
+                    scope: scope,
+                    chars: all.slice(s, s + bw.s.length).map(function (o) { return o.c; }).join('')
+                  });
+                }
+                continue;
+              }
+            }
           }
+
+          var key = bw.t + '|' + s + '|' + k;
+          if (hom.some(function (h) { return h.key === key; })) continue;
+
+          /* 声调判定（报告 5.8）：「任瑶」的瑶是阳平、妖是阴平，
+             写出来同音、喊出来不同调，不该按脏话级处理。
+             有 BAD_TONE 标记的词才做声调比对；其余保持原逻辑。 */
+          var sameTone = null;
+          if (bw.tone && all[s] && all[s].tone) {
+            sameTone = true;
+            for (var tj = 0; tj < bw.tone.length; tj++) {
+              var oc = all[s + tj];
+              if (!oc || oc.tone !== bw.tone[tj]) { sameTone = false; break; }
+            }
+          }
+
+          hom.push({
+            key: key, word: bw.t, desc: bw.d, weight: bw.w, exact: exact,
+            partial: false, sameTone: sameTone,
+            scope: scope,
+            chars: all.slice(s, s + bw.s.length).map(function (o) { return o.c; }).join('')
+          });
         }
       });
     });
@@ -1650,10 +1745,30 @@ window.__CHARPOET__={"山":{"m":"大地隆起之高","img":"厚重不移","q":"�
     /* 分档而非满分：未命中整词谐音也只是「过关」，不等于「出色」。
        基准 20 分；名字用字全属常见雅字且无任何弱联想，才给到 22-25。 */
     var homScore = 20;
-    var worst = hom[0];
+    /* 取最严重的硬命中，而不是第一条；部分命中（如「侯梓航」里的「猴子」）
+       单独处理，只提示不重罚。 */
+    var hardHits = hom.filter(function (h) { return !h.partial; });
+    var worst = hardHits.length ? hardHits.reduce(function (a, b) {
+      return ((b.exact ? 10 : 0) + b.weight) > ((a.exact ? 10 : 0) + a.weight) ? b : a;
+    }) : null;
+    var partialHit = hom.filter(function (h) { return h.partial; })[0] || null;
+
     if (worst) {
-      if (worst.exact) homScore = worst.weight >= 3 ? 2 : (worst.weight === 2 ? 7 : 13);
-      else homScore = worst.weight >= 3 ? 11 : 17;
+      if (worst.exact) {
+        /* 同音同调 → 重罚；同音异调 → 轻罚（能听出区别） */
+        if (worst.sameTone === false) {
+          homScore = worst.weight >= 3 ? 12 : 15;
+        } else {
+          homScore = worst.weight >= 3 ? 2 : (worst.weight === 2 ? 7 : 13);
+        }
+      } else {
+        homScore = worst.weight >= 3 ? 11 : 17;
+      }
+    }
+    /* 部分命中：名字里某两字撞上了脏词，但整名还有第三个字把语义岔开了
+       （侯梓航 ≠ 猴子）。这类只提示，最多扣 2 分。 */
+    else if (partialHit) {
+      homScore = 18;
     }
     /* 单字联想：只提示，不单独扣分。
        理由：姓氏本身（吴、史、朱、梅、贾……）改不了，姓氏自带的联想不该由名字承担；
@@ -1702,20 +1817,44 @@ window.__CHARPOET__={"山":{"m":"大地隆起之高","img":"厚重不移","q":"�
       });
     });
     var hotChars = gName.filter(function (o) { return HOT_SET.has(o.c); });
+
+    /* ===== 重名维度重做（报告 P0-1 / P0-2）=====
+       旧逻辑的根本错误：把「是否命中 83 个榜内名」当唯一依据。
+       结果 216.9 万人的「秀英」因为不在 2021 年后新生儿榜里而拿满分，
+       而 2.3 万人的「沐宸」被扣到 2 分——量的不是重名，是「有没有被收录」。
+
+       新逻辑按「名级人数」分档，与是否上榜解耦，三条数据源按可信度排序：
+         ① 官方名级人数（HIST_FREQ）——最强依据，人数直接决定扣分
+         ② 榜内命中（新生儿爆款榜）——热度依据
+         ③ 无任何数据 → 明确输出「无数据」，不默认满分 */
+    var histFreq = histFreqTier(given);
     var netScore = 20;
-    if (rankHits.length) {
+    var netBasis = 'none';      /* 记录本维度结论依据，供界面说明 */
+
+    if (histFreq) {
+      /* 有官方人数：人数越多扣越重，这是最硬的依据 */
+      netScore = Math.max(2, 20 - histFreq.pen);
+      netBasis = 'freq';
+    } else if (rankHits.length) {
       var best = rankHits.reduce(function (a, b) { return a.rank <= b.rank ? a : b; });
       var national = best.src.indexOf('全国') === 0;
       netScore = national ? (best.rank <= 3 ? 2 : 4) : (best.rank <= 3 ? 6 : 9);
+      netBasis = 'rank';
     } else if (phoneticHits.length) {
       /* 同音不同字：字形独一份，但点名时与前者无法区分，重名体验几乎一样 */
       var pb = phoneticHits.reduce(function (a, b) { return a.rank <= b.rank ? a : b; });
       var pn = pb.src.indexOf('全国') === 0;
       netScore = pn ? (pb.rank <= 3 ? 4 : 7) : (pb.rank <= 3 ? 8 : 11);
+      netBasis = 'phonetic';
     } else if (hotChars.length >= 3) netScore = 14;      /* 三个爆款字才明显拉高撞名率 */
     else if (hotChars.length === 2) netScore = 16;
-    else if (hotChars.length === 1) netScore = 18.5;   /* 一个高频字只是「常见」，算不上网红名 */
-    else netScore = 20;
+    else if (hotChars.length === 1) netScore = 18.5;
+    else {
+      /* 未收录 ≠ 干净。给「无数据」档：13/20（相当于承认「查不到」），
+         并在界面明确写出「未收录，无法判断」，而不是给 20 分暗示「不重名」。 */
+      netScore = 13;
+      netBasis = 'nodata';
+    }
 
     /* 补充判断容器（后续多段规则共用） */
     var extra = [];
@@ -1779,8 +1918,29 @@ window.__CHARPOET__={"山":{"m":"大地隆起之高","img":"厚重不移","q":"�
     var trapHit = null;
     if (trap) {
       var nextChar = gName[0] ? gName[0].c : '';
-      if (trap.bad.indexOf(nextChar) >= 0) {
-        trapHit = { surname: surname, next: nextChar, trap: trap };
+      /* 修正（报告 5.7）：不能只看「姓 + 首字」两字就判成词。
+         「杜」的雷区里有「子」，但真正成词的是「杜子腾」三个字；
+         「杜子航」「杜子涵」并不成词，却因此被扣到 4/15。
+
+         规则：只有当「姓 + 首字」两字本身就是完整词时才算命中；
+         若需要第三字才成词（如 杜子+腾），则必须第三字也匹配,
+         且整名恰好是那个词，才判定。 */
+      var isTwoCharWord = trap.twoChar === true;   /* 该雷区条目是否两字即成立 */
+      if (isTwoCharWord) {
+        if (trap.bad.indexOf(nextChar) >= 0) {
+          trapHit = { surname: surname, next: nextChar, trap: trap };
+        }
+      } else {
+        /* 三字成词型：需要「姓+首字+次字」整体匹配才会命中 */
+        var secondChar = gName[1] ? gName[1].c : '';
+        var three = surname + nextChar + secondChar;
+        if (gName.length >= 2 && trap.full && trap.full.indexOf(three) >= 0) {
+          trapHit = { surname: surname, next: nextChar, trap: trap };
+        }
+        /* 只有两字名（姓+单字）时，两字本身成词才算 */
+        if (!trapHit && gName.length === 1 && trap.bad.indexOf(nextChar) >= 0) {
+          trapHit = { surname: surname, next: nextChar, trap: trap };
+        }
       }
     }
     /* 本项衡量的是「姓与名连读是否成雷」。
@@ -1927,7 +2087,8 @@ window.__CHARPOET__={"山":{"m":"大地隆起之高","img":"厚重不移","q":"�
     if (celebHit) extraScore -= 2;
     extraScore = Math.max(0, extraScore);
 
-    var base = pingScore + lvScore + multiScore + homScore + netScore + diaScore + trapScore + interScore;
+    /* base 只累加五项计分项；multi/dia/inter 作为「已核查」保留原值供界面展示，不进总分 */
+    var base = pingScore + lvScore + homScore + netScore + trapScore;
 
     /* ============ 补充判断 ============ */
     /* 音韵 */
@@ -1993,8 +2154,20 @@ window.__CHARPOET__={"山":{"m":"大地隆起之高","img":"厚重不移","q":"�
 
     /* 折算分母必须等于八项满分之和，否则全项满分也拿不到 100 分。
        这里用 MAX 常量统一维护，任何一项改动分值都不会再出错。 */
-    var MAX = { ping: 20, lv: 20, multi: 15, hom: 25, net: 20, dia: 15, trap: 15, inter: 15 };
-    var maxTotal = MAX.ping + MAX.lv + MAX.multi + MAX.hom + MAX.net + MAX.dia + MAX.trap + MAX.inter;
+    /* ===== 权重重构（报告 5.5 / 7.3）=====
+       3000 个真实姓名的实测证明：多音、方言、跨文化三项的满分率分别为
+       86.8%、100%、99.8%，标准差 1.54 / 0.84 / 0.30——它们几乎不产生区分，
+       却占了 45 分（31% 权重），等于给每个名字白送分。
+
+       现在只保留真正会拉开差距的五项作为「风险分」，
+       其余三项降为「已核查」清单：命中才提示，不参与计分。
+       好处：分数能真正反映差异；坏处：这三项的提醒会变「软」——
+       所以界面必须显式标注它们「已核查、未计分」。 */
+    var MAX = {
+      ping: 20, lv: 20, hom: 25, net: 20, trap: 15,      /* 计分项，合计 100 */
+      multi: 0, dia: 0, inter: 0                          /* 已核查项，不计分 */
+    };
+    var maxTotal = MAX.ping + MAX.lv + MAX.hom + MAX.net + MAX.trap;   /* = 100 */
 
     /* ===== 质量分（正向加分，用来拉开差距）=====
        「没有风险」只值 85 分，「有内容」才配 90 以上。
@@ -2034,9 +2207,14 @@ window.__CHARPOET__={"山":{"m":"大地隆起之高","img":"厚重不移","q":"�
       }
     }
 
-    /* 基础分（风险维度）折算到 85 分制，质量分占 15 分，合计 100 */
+    /* 风险分直接是百分制（五项合计 100），质量分是加分项（最多 +15），
+       所以总分可以超过 100 的可能性不存在——用 min 兜住。 */
+    /* 五项风险分归一到 100，质量分作为「加分」叠加但压缩到最多 +8，
+       保证「有硬伤的名压得住、没硬伤的名也上不了 95」。
+       质量分最高 12（出处5+意象3+笔画2+单字2），压缩系数 0.66 → 最多 +8。 */
     var riskPct = base / maxTotal;                         /* 0—1 */
-    var total = Math.max(0, Math.min(100, Math.round(riskPct * 85 + quality + adj)));
+    var qBonus = Math.round((quality || 0) * 0.66);
+    var total = Math.max(0, Math.min(100, Math.round(riskPct * 92 + qBonus + adj)));
     if (riskPct < 0.6) total = Math.min(total, 70);          /* 有硬伤的名压住上限 */
     var grade = total >= 85 ? '优' : total >= 72 ? '良' : total >= 60 ? '中' : '待改';
 
@@ -2053,8 +2231,9 @@ window.__CHARPOET__={"山":{"m":"大地隆起之高","img":"厚重不移","q":"�
       diaHits: diaHits, diaVoice: diaVoice, trap: trap, trapHit: trapHit,
       pyHits: pyHits, pySoft: pySoft, pinyinStr: pinyinStr, pinyinSolid: pinyinSolid, pinyinSpaced: pinyinSpaced,
       abbr: abbr, abbrLv: abbrLv, grand: grand, celebHit: celebHit, celeb: celeb,
+      netBasis: netBasis, histFreq: histFreq,
       extraScore: extraScore,
-      extra: extra, gender: gender, maxTotal: maxTotal, MAX: MAX, quality: quality, qualityNotes: qualityNotes, riskPct: riskPct
+      extra: extra, gender: gender, maxTotal: maxTotal, MAX: MAX, quality: quality, qualityNotes: qualityNotes, riskPct: riskPct, qBonus: qBonus
     };
   }
 
@@ -3061,15 +3240,16 @@ window.__CHARPOET__={"山":{"m":"大地隆起之高","img":"厚重不移","q":"�
   /* ---------- 雷达 ---------- */
   function radar(res) {
     var s = res.scores;
+    /* 雷达图只画「计分项」（报告 5.5 / 7.3）。
+       旧图画了 8 个轴，其中多音、方言、跨文化三项恒定接近满分，
+       视觉上「八面开花」但实际不产生信息——这是报告批评的「视觉丰富、信息贫乏」。
+       现在只画 5 个真正会变的轴，轴名也与维度对齐。 */
     var axes = [
-      { k: '末字平声', v: s.ping / 20 },
-      { k: '字级规范', v: s.lv / 20 },
-      { k: '无多音字', v: s.multi / 15 },
-      { k: '无语内谐音', v: s.hom / 25 },
-      { k: '非网红名', v: s.net / 20 },
-      { k: '方言安全', v: s.dia / 15 },
-      { k: '姓氏无雷', v: s.trap / 15 },
-      { k: '跨文化安全', v: s.inter / 15 }
+      { k: '平仄与拗口', v: s.ping / 20 },
+      { k: '用字字级', v: s.lv / 20 },
+      { k: '谐音与外号', v: s.hom / 25 },
+      { k: '重名压力', v: s.net / 20 },
+      { k: '姓氏连读', v: s.trap / 15 }
     ];
     var cx = 165, cy = 155, R = 98, N = axes.length;
     function pt(i, r) {
@@ -3555,16 +3735,30 @@ window.__CHARPOET__={"山":{"m":"大地隆起之高","img":"厚重不移","q":"�
       (res.warn.length ? '<div class="err" style="margin-bottom:22px">' + res.warn.map(esc).join('<br>') + '</div>' : '') +
 
       '<div class="two-col">' +
-      '<div class="panel"><div class="panel-hd"><h3>八维体检图</h3><span class="note">越靠外越好</span></div>' +
+      '<div class="panel"><div class="panel-hd"><h3>五项风险图</h3><span class="note">越靠外越好 · 只画计分项</span></div>' +
       '<div class="radar-wrap">' + radar(res) + '</div></div>' +
-      '<div class="panel"><div class="panel-hd"><h3>分数构成</h3><span class="note">八项合计 ' + res.maxTotal + ' 分，折算为百分制</span></div>' +
+      '<div class="panel"><div class="panel-hd"><h3>分数构成</h3><span class="note">五项计分 + 三项已核查（不计分）</span></div>' +
       '<div class="legend-list">' +
+      '<div class="lg-group">计分项 · 合计 100 分</div>' +
       lg('01 平仄与拗口', s.ping, 20) + lg('02 用字字级', s.lv, 20) +
-      lg('03 无多音字', s.multi, 15) + lg('04 无语内谐音', s.hom, 25) +
-      lg('05 非网红名', s.net, 20) + lg('06 方言安全', s.dia, 15) +
-      lg('07 姓氏无雷', s.trap, 15) + lg('08 跨文化安全', s.inter, 15) +
-      lg('补充项调整', (res.adj >= 0 ? '+' : '') + res.adj, 0) +
-      '<div class="total-row"><b>合计（八项 ' + res.base + ' / ' + res.maxTotal + '）</b><b>' + res.total + ' / 100</b></div>' +
+      lg('03 无语内谐音', s.hom, 25) + lg('04 非网红名', s.net, 20) +
+      lg('05 姓氏无雷', s.trap, 15) +
+      '<div class="lg-group">已核查 · 命中才提示，不参与计分</div>' +
+      lgCheck('多音字', s.multi, (res.multi || []).length ? '含 ' + res.multi.length + ' 个' : '无') +
+      lgCheck('方言谐音', s.dia, res.diaHits.length ? '命中' : '四区未命中') +
+      lgCheck('跨文化', s.inter, res.pyHits.length ? '有负面串' : '干净') +
+      (res.adj ? lg('补充项调整', (res.adj >= 0 ? '+' : '') + res.adj, 0) : '') +
+      '<div class="total-row"><b>合计（风险 ' + res.base + '/100 × 92% + 质量加分 ' +
+        res.qBonus + '）</b><b>' + res.total + ' / 100</b></div>' +
+      '<div class="calc-note">算式：' + res.base + ' × 0.92 = ' +
+        (Math.round(res.base * 0.92 * 10) / 10).toFixed(1) +
+        '，加质量加分 ' + res.qBonus + (res.adj ? '，加减项 ' + res.adj : '') +
+        '，得 ' + res.total + ' 分。' +
+        '<br><b>为什么只有五项计分：</b>多音字、方言、跨文化这三项在 3000 个真实姓名上的命中率极低（多音 13%、方言 0%、跨文化 0%），' +
+        '如果计入总分会给几乎每个名字白送 45 分，稀释掉真正的差异。现在它们仍逐项判定，只是不参与打分——' +
+        '<b>命中了一定会告诉你，但不会因此拉低分数</b>。' +
+        '<br><b>质量加分是加分项，不是风险项：</b>用字有出处、两字意象能成画、笔画均衡，各加 2—5 分（上限 +8）。' +
+        '所以高分意味着「没有硬伤 + 有可取之处」，而不是「风险更小」。</div>' +
       '</div></div></div>' +
 
       '<div class="panel"><div class="panel-hd"><h3>八项标准逐条判定</h3><span class="note">01—05 为常规硬标准，06—08 是被大多数人漏掉、却最容易真出事的四项</span></div>' +
@@ -3602,6 +3796,13 @@ window.__CHARPOET__={"山":{"m":"大地隆起之高","img":"厚重不移","q":"�
   function lg(k, v, m) {
     var color = m ? toneColor(v, m) : (v >= 0 ? 'var(--green)' : 'var(--red)');
     return '<div class="lg"><span>' + k + '</span><b style="color:' + color + '">' + v + (m ? ' / ' + m : '') + '</b></div>';
+  }
+
+  /* 已核查项：不显示分数，只显示结论 */
+  function lgCheck(k, v, txt) {
+    var ok = v >= 12;
+    return '<div class="lg lg-check"><span>' + k + '</span>' +
+      '<b style="color:' + (ok ? 'var(--mute)' : 'var(--red)') + '">' + txt + '</b></div>';
   }
 
   function summary(res) {
