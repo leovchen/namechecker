@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>宝宝姓名风险检测器 · 八维检测，取个好名字</title>
+<title>宝宝取名雷区检测器 · 八维检测，帮你取名避雷</title>
 <style>
 :root{
   /* 统一黑体：拉丁走 Helvetica/Segoe，中文走苹方/微软雅黑/思源黑体 */
@@ -381,9 +381,10 @@ footer b{color:var(--ink2);font-weight:600;letter-spacing:.04em}
 }
 .review-body b{font-weight:700;color:var(--ink)}
 .review-body::first-letter{}
+/* 铺满容器，不留右侧空白；行宽靠 padding 控制，不用 max-width 硬截 */
 .review-body{
   text-align:justify;text-justify:inter-ideograph;
-  max-width:760px;
+  max-width:none;width:100%;box-sizing:border-box;
 }
 /* 点评按段落分开，每段独立成行，不糊成一坨 */
 .review-body p{
@@ -584,9 +585,9 @@ footer b{color:var(--ink2);font-weight:600;letter-spacing:.04em}
 <div class="wrap">
 
 <header>
-  <div class="kicker">8-DIMENSION NAMING AUDIT</div>
-  <h1>宝宝姓名<em>风险检测器</em></h1>
-  <p class="slogan">八维检测，取个好名字</p>
+  <div class="kicker">8-DIMENSION NAMING MINE-AUDIT</div>
+  <h1>宝宝取名<em>雷区检测器</em></h1>
+  <p class="slogan">八维检测，帮你取名避雷</p>
 </header>
 
 <section class="input-card">
@@ -631,7 +632,7 @@ footer b{color:var(--ink2);font-weight:600;letter-spacing:.04em}
   <div class="fgrid">
     <div>
       <div class="fh">版权</div>
-      <p>© 2026 宝宝姓名风险检测器。本页面为个人原创工具，<b>著作权归作者所有</b>。未经许可，不得整体复制、镜像、二次售卖或用于商业取名服务。</p>
+      <p>© 2026 宝宝取名雷区检测器。本页面为个人原创工具，<b>著作权归作者所有</b>。未经许可，不得整体复制、镜像、二次售卖或用于商业取名服务。</p>
     </div>
     <div>
       <div class="fh">免责声明</div>
@@ -651,7 +652,7 @@ footer b{color:var(--ink2);font-weight:600;letter-spacing:.04em}
   </div>
 
   <div class="fbottom">
-    <span>宝宝姓名风险检测器 · 八维检测，取个好名字</span>
+    <span>宝宝取名雷区检测器 · 八维检测，帮你取名避雷</span>
     <span>离线单文件运行 · 不上传任何输入内容</span>
   </div>
   <p class="fprivacy">本页面为纯本地 HTML，所有姓名仅在你的浏览器中计算，<b>不会发送到任何服务器，也不会被记录</b>。</p>
@@ -2087,8 +2088,7 @@ window.__CHARPOET__={"山":{"m":"大地隆起之高","img":"厚重不移","q":"�
     if (celebHit) extraScore -= 2;
     extraScore = Math.max(0, extraScore);
 
-    /* base 只累加五项计分项；multi/dia/inter 作为「已核查」保留原值供界面展示，不进总分 */
-    var base = pingScore + lvScore + homScore + netScore + trapScore;
+    var base = pingScore + lvScore + multiScore + homScore + netScore + diaScore + trapScore + interScore;
 
     /* ============ 补充判断 ============ */
     /* 音韵 */
@@ -2154,20 +2154,14 @@ window.__CHARPOET__={"山":{"m":"大地隆起之高","img":"厚重不移","q":"�
 
     /* 折算分母必须等于八项满分之和，否则全项满分也拿不到 100 分。
        这里用 MAX 常量统一维护，任何一项改动分值都不会再出错。 */
-    /* ===== 权重重构（报告 5.5 / 7.3）=====
-       3000 个真实姓名的实测证明：多音、方言、跨文化三项的满分率分别为
-       86.8%、100%、99.8%，标准差 1.54 / 0.84 / 0.30——它们几乎不产生区分，
-       却占了 45 分（31% 权重），等于给每个名字白送分。
-
-       现在只保留真正会拉开差距的五项作为「风险分」，
-       其余三项降为「已核查」清单：命中才提示，不参与计分。
-       好处：分数能真正反映差异；坏处：这三项的提醒会变「软」——
-       所以界面必须显式标注它们「已核查、未计分」。 */
-    var MAX = {
-      ping: 20, lv: 20, hom: 25, net: 20, trap: 15,      /* 计分项，合计 100 */
-      multi: 0, dia: 0, inter: 0                          /* 已核查项，不计分 */
-    };
-    var maxTotal = MAX.ping + MAX.lv + MAX.hom + MAX.net + MAX.trap;   /* = 100 */
+    /* ===== 八维计分（恢复八项全计分）=====
+       ​八个维度全部参与计分，合计 145：
+         01 平仄 20 · 02 字级 20 · 03 多音 15 · 04 谐音 25
+         05 重名 20 · 06 方言 15 · 07 姓氏 15 · 08 跨文化 15
+       折算方式：base/145 → 92 分制，质量分另加（上限 8），合计 100。
+       这样面板上的算式是闭合可复算的（测评报告 P0-4 指出的问题已修）。 */
+    var MAX = { ping: 20, lv: 20, multi: 15, hom: 25, net: 20, dia: 15, trap: 15, inter: 15 };
+    var maxTotal = MAX.ping + MAX.lv + MAX.multi + MAX.hom + MAX.net + MAX.dia + MAX.trap + MAX.inter;   /* = 145 */
 
     /* ===== 质量分（正向加分，用来拉开差距）=====
        「没有风险」只值 85 分，「有内容」才配 90 以上。
@@ -2209,9 +2203,8 @@ window.__CHARPOET__={"山":{"m":"大地隆起之高","img":"厚重不移","q":"�
 
     /* 风险分直接是百分制（五项合计 100），质量分是加分项（最多 +15），
        所以总分可以超过 100 的可能性不存在——用 min 兜住。 */
-    /* 五项风险分归一到 100，质量分作为「加分」叠加但压缩到最多 +8，
-       保证「有硬伤的名压得住、没硬伤的名也上不了 95」。
-       质量分最高 12（出处5+意象3+笔画2+单字2），压缩系数 0.66 → 最多 +8。 */
+    /* 八项风险分（145）折算到 92 分制；质量分作为加分（压缩后上限 8），合计 100。
+       保持算式闭合：面板上会原样写出 base、maxTotal、qBonus、adj，用户可复算。 */
     var riskPct = base / maxTotal;                         /* 0—1 */
     var qBonus = Math.round((quality || 0) * 0.66);
     var total = Math.max(0, Math.min(100, Math.round(riskPct * 92 + qBonus + adj)));
@@ -3240,16 +3233,16 @@ window.__CHARPOET__={"山":{"m":"大地隆起之高","img":"厚重不移","q":"�
   /* ---------- 雷达 ---------- */
   function radar(res) {
     var s = res.scores;
-    /* 雷达图只画「计分项」（报告 5.5 / 7.3）。
-       旧图画了 8 个轴，其中多音、方言、跨文化三项恒定接近满分，
-       视觉上「八面开花」但实际不产生信息——这是报告批评的「视觉丰富、信息贫乏」。
-       现在只画 5 个真正会变的轴，轴名也与维度对齐。 */
+    /* 八维雷达图：八个计分维度全部上图，轴名与维度一一对应 */
     var axes = [
       { k: '平仄与拗口', v: s.ping / 20 },
       { k: '用字字级', v: s.lv / 20 },
+      { k: '多音字', v: s.multi / 15 },
       { k: '谐音与外号', v: s.hom / 25 },
       { k: '重名压力', v: s.net / 20 },
-      { k: '姓氏连读', v: s.trap / 15 }
+      { k: '方言谐音', v: s.dia / 15 },
+      { k: '姓氏连读', v: s.trap / 15 },
+      { k: '跨文化', v: s.inter / 15 }
     ];
     var cx = 165, cy = 155, R = 98, N = axes.length;
     function pt(i, r) {
@@ -3735,30 +3728,24 @@ window.__CHARPOET__={"山":{"m":"大地隆起之高","img":"厚重不移","q":"�
       (res.warn.length ? '<div class="err" style="margin-bottom:22px">' + res.warn.map(esc).join('<br>') + '</div>' : '') +
 
       '<div class="two-col">' +
-      '<div class="panel"><div class="panel-hd"><h3>五项风险图</h3><span class="note">越靠外越好 · 只画计分项</span></div>' +
+      '<div class="panel"><div class="panel-hd"><h3>八维体检图</h3><span class="note">越靠外越好</span></div>' +
       '<div class="radar-wrap">' + radar(res) + '</div></div>' +
-      '<div class="panel"><div class="panel-hd"><h3>分数构成</h3><span class="note">五项计分 + 三项已核查（不计分）</span></div>' +
+      '<div class="panel"><div class="panel-hd"><h3>分数构成</h3><span class="note">八项合计 ' + res.maxTotal + ' 分，折算为百分制</span></div>' +
       '<div class="legend-list">' +
-      '<div class="lg-group">计分项 · 合计 100 分</div>' +
       lg('01 平仄与拗口', s.ping, 20) + lg('02 用字字级', s.lv, 20) +
-      lg('03 无语内谐音', s.hom, 25) + lg('04 非网红名', s.net, 20) +
-      lg('05 姓氏无雷', s.trap, 15) +
-      '<div class="lg-group">已核查 · 命中才提示，不参与计分</div>' +
-      lgCheck('多音字', s.multi, (res.multi || []).length ? '含 ' + res.multi.length + ' 个' : '无') +
-      lgCheck('方言谐音', s.dia, res.diaHits.length ? '命中' : '四区未命中') +
-      lgCheck('跨文化', s.inter, res.pyHits.length ? '有负面串' : '干净') +
+      lg('03 无多音字', s.multi, 15) + lg('04 无语内谐音', s.hom, 25) +
+      lg('05 非网红名', s.net, 20) + lg('06 方言安全', s.dia, 15) +
+      lg('07 姓氏无雷', s.trap, 15) + lg('08 跨文化安全', s.inter, 15) +
       (res.adj ? lg('补充项调整', (res.adj >= 0 ? '+' : '') + res.adj, 0) : '') +
-      '<div class="total-row"><b>合计（风险 ' + res.base + '/100 × 92% + 质量加分 ' +
+      '<div class="total-row"><b>合计（八项 ' + res.base + ' / ' + res.maxTotal + ' × 92% + 质量加分 ' +
         res.qBonus + '）</b><b>' + res.total + ' / 100</b></div>' +
-      '<div class="calc-note">算式：' + res.base + ' × 0.92 = ' +
-        (Math.round(res.base * 0.92 * 10) / 10).toFixed(1) +
+      '<div class="calc-note">算式：' + res.base + ' ÷ ' + res.maxTotal + ' × 92 = ' +
+        (Math.round(res.base / res.maxTotal * 920) / 10).toFixed(1) +
         '，加质量加分 ' + res.qBonus + (res.adj ? '，加减项 ' + res.adj : '') +
         '，得 ' + res.total + ' 分。' +
-        '<br><b>为什么只有五项计分：</b>多音字、方言、跨文化这三项在 3000 个真实姓名上的命中率极低（多音 13%、方言 0%、跨文化 0%），' +
-        '如果计入总分会给几乎每个名字白送 45 分，稀释掉真正的差异。现在它们仍逐项判定，只是不参与打分——' +
-        '<b>命中了一定会告诉你，但不会因此拉低分数</b>。' +
-        '<br><b>质量加分是加分项，不是风险项：</b>用字有出处、两字意象能成画、笔画均衡，各加 2—5 分（上限 +8）。' +
-        '所以高分意味着「没有硬伤 + 有可取之处」，而不是「风险更小」。</div>' +
+        '<br><b>质量加分不是风险项：</b>用字有出处、两字意象能成画、笔画均衡，各加 2—5 分（上限 +8）。' +
+        '所以高分意味着「没有硬伤 + 有可取之处」，而不是「风险更小」。' +
+      '</div>' +
       '</div></div></div>' +
 
       '<div class="panel"><div class="panel-hd"><h3>八项标准逐条判定</h3><span class="note">01—05 为常规硬标准，06—08 是被大多数人漏掉、却最容易真出事的四项</span></div>' +
