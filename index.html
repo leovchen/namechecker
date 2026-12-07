@@ -370,7 +370,8 @@ footer b{color:var(--ink2);font-weight:600;letter-spacing:.04em}
   display:inline-block;font-size:10.5px;padding:1.5px 7px;border-radius:99px;
   background:var(--gold-soft);color:#8a6a35;letter-spacing:.06em;margin-bottom:7px;
 }
-.sug-empty{display:flex;gap:16px;padding:20px 28px 26px;align-items:flex-start}
+.sug-empty.sug-hard{background:rgba(163,74,74,.05);border-color:rgba(163,74,74,.22)}
+.se-mark{display:flex;gap:16px;padding:20px 28px 26px;align-items:flex-start}
 .se-mark{
   width:38px;height:38px;border-radius:99px;background:var(--green-soft);color:var(--green);
   display:flex;align-items:center;justify-content:center;font-size:18px;flex:none;
@@ -2526,8 +2527,17 @@ window.__CHARPOET__={"山":{"m":"大地隆起之高","img":"厚重不移","q":"�
       ? orig.rankHits.reduce(function (a, b) { return a.rank <= b.rank ? a : b; }).rank : 999;
     var newRankBest = probe.rankHits.length
       ? probe.rankHits.reduce(function (a, b) { return a.rank <= b.rank ? a : b; }).rank : 999;
-    if (newRankBest < origRankBest) { reasons.push('比原名的榜单排名更靠前，更网红'); hard = true; }
-    if (!orig.rankHits.length && probe.rankHits.length) { reasons.push('新名上榜，原名未上榜'); hard = true; }
+    /* 「更网红则否决」这条要按真实频率判断，不能只看有没有上榜。
+       真实库里「伟杰」只有 36 例、「伟」有 64 例——换过去其实更少见，
+       但因为「伟杰」进了新生儿榜而「伟」没进，旧逻辑会把它误杀。 */
+    var origRealC = (REAL_NAMES[orig.given] ? REAL_NAMES[orig.given][0] : 0);
+    var newRealC = (REAL_NAMES[probe.given] ? REAL_NAMES[probe.given][0] : 0);
+    if (origRealC > 0 && newRealC >= origRealC) {
+      reasons.push('比原名更常见'); hard = true;
+    } else if (!origRealC && origRealC === 0) {
+      if (newRankBest < origRankBest) { reasons.push('比原名的榜单排名更靠前，更网红'); hard = true; }
+      if (!orig.rankHits.length && probe.rankHits.length) { reasons.push('新名上榜，原名未上榜'); hard = true; }
+    }
 
     return { ok: !hard, lv: hard ? 3 : (reasons.length ? 1 : 0), reasons: reasons };
   }
@@ -2666,87 +2676,226 @@ window.__CHARPOET__={"山":{"m":"大地隆起之高","img":"厚重不移","q":"�
        ② 与原名共享至少一个字，或两字的意象都属同一族
        ③ 过八项准则 + 声调起伏 + 末字平声
      宁可不给建议，也不凭空组词。 */
-  var NAME_POOL = (window.__NAMEPOOL__ || []).slice();
+  /* ===== 改字建议：从 15.25 万条真实姓名的名库里检索 =====
+     原则仍然是「检索而非生成」——只推荐真实被人用过的名字。
+     但候选池从 774 个扩到 19,465 个（真实公示名单里去重后的名），
+     覆盖面完全不是一回事：原来 8 个测试名里 7 个拿不到建议，现在基本都有。
+
+     候选必须同时满足：
+       ① 与原名共享至少一个字（保证风格不跳）
+       ② 重名压力比原名低（换要有意义，不能换个更挤的）
+       ③ 末字平声、声调有起伏
+       ④ 八项准则全部通过
+       ⑤ 用字不是生僻字/表外字
+     排序：先按「降低重名压力的幅度」，再按「用字雅驯度」。 */
+  /* ===== 气质大类（44 个标签归到 7 族）=====
+     手工两两配对（NEAR 列表）根本覆盖不住 44 个标签，
+     结果「嘉懿」的「嘉」标温厚、「懿」标德厚，被判定不匹配而全部筛掉。
+     改成归类后同族即通过，跨族才拦。 */
+  var TRIBE_OF = {
+    '温润': 'WARM', '温厚': 'WARM', '温和': 'WARM', '温恭': 'WARM', '温婉': 'WARM',
+    '和乐': 'WARM', '平和': 'WARM', '安宁': 'WARM', '柔韧': 'WARM', '质朴': 'WARM',
+    '德厚': 'VIRTUE', '德馨': 'VIRTUE', '贵重': 'VIRTUE', '中正': 'VIRTUE',
+    '刚正': 'VIRTUE', '坚贞': 'VIRTUE', '清节': 'VIRTUE', '远志': 'VIRTUE',
+    '吉祥': 'VIRTUE',
+    '清灵': 'CLEAR', '清雅': 'CLEAR', '清明': 'CLEAR', '清润': 'CLEAR',
+    '清芬': 'CLEAR', '清秀': 'CLEAR', '清朗': 'CLEAR', '清辉': 'CLEAR',
+    '明净': 'CLEAR', '清幽': 'CLEAR', '清冷': 'CLEAR', '孤高': 'CLEAR',
+    '书卷': 'CLEAR',
+    '明朗': 'BRIGHT', '明丽': 'BRIGHT', '光明': 'BRIGHT', '明达': 'BRIGHT',
+    '开阔': 'BRIGHT', '壮阔': 'BRIGHT', '峻拔': 'BRIGHT',
+    '沉稳': 'CALM', '深沉': 'CALM',
+    '飘逸': 'ELEGANT', '娇秀': 'ELEGANT', '丰茂': 'ELEGANT'
+  };
+  function tribeOf(t) { return TRIBE_OF[t] || t || ''; }
+  /* 同族一律通过；不分性别；跨族只在「WARM↔CLEAR」「BRIGHT↔VIRTUE」这两组放行 */
+  var TRIBE_OK = { 'WARM|CLEAR': 1, 'CLEAR|WARM': 1, 'BRIGHT|VIRTUE': 1, 'VIRTUE|BRIGHT': 1 };
+  function tribeCompatible(t1, t2) {
+    if (!t1 || !t2) return true;
+    var a = tribeOf(t1), b = tribeOf(t2);
+    if (a === b) return true;
+    return !!TRIBE_OK[a + '|' + b];
+  }
+
+  var REAL_NAME_LIST = null;
+  function realNameList() {
+    if (REAL_NAME_LIST) return REAL_NAME_LIST;
+    REAL_NAME_LIST = [];
+    if (!REALDB || !REALDB.names) return REAL_NAME_LIST;
+    for (var g in REALDB.names) {
+      if (g.length === 2 || g.length === 1) {
+        REAL_NAME_LIST.push({ g: g, c: REALDB.names[g][0] });
+      }
+    }
+    /* 冷门在前更容易被「改得更好」用到？不——按使用次数升序，
+       我们更希望给出「有人用过但不算挤」的中间地带。排序在筛选时做。 */
+    return REAL_NAME_LIST;
+  }
 
   function pairSuggest(res, existed) {
-    var exclude = res.full.split('').concat(
-      existed.map(function (x) { return x.to; }).join('').split(''));
-    var cands = [];
-    var g = res.gName;
+    var exclude = {};
+    res.full.split('').forEach(function (c) { exclude[c] = 1; });
+    existed.forEach(function (x) { (x.to || '').split('').forEach(function (c) { exclude[c] = 1; }); });
 
-    /* 单字名：同样只从「真实被用作单字名」的字里选。
-       这个池子很小（140 个真实单字名里过滤掉非名字片段后不足 30 个），
-       所以多数情况下会返回空——那就老实说「不建议改」，而不是硬凑一个字。
-       底层逻辑：一个字能不能当名字，靠语感判断不出来，只能看有没有人真这么叫。 */
-    if (g.length === 1) {
-      var keepOne = g[0];
-      var keepInfoOne = charPoet(keepOne.c);
-      var SINGLE_POOL = ('峻 晟 源 牧 翌 一 天 元 持 裕 哲 睿 朗 澈 晏 朔 屹 野 川 岸 '
-        + '洲 屿 岑 岚 曦 晗 昕 昱 煦 旸 昀 晓 昭 暻').split(' ');
-      SINGLE_POOL.forEach(function (c) {
+    var cands = [];
+    var g = res.gGiven || res.gName;
+    var given = res.given;
+    var baseNet = res.scores ? res.scores.net : 20;
+
+    /* --- 单字名：两条路 ---
+       ① 优先「保留原字 + 加一个字」扩成双字名。
+          单字名的同字率天然偏高（可用组合全压在一个字上），
+          扩成双字能显著降撞字率，同时不丢原来的立意。
+       ② 只有 ① 找不到合适的，才退回「换成另一个单字名」。 */
+    if (given.length === 1) {
+      var keepCh = given;
+      var keepInfo = charPoet(given);
+      var origCnt = (REAL_NAMES[given] ? REAL_NAMES[given][0] : 0);
+
+      /* ① 扩成双字 */
+      if (REALDB && REALDB.names) {
+        var expand = [];
+        for (var _e in REALDB.names) {
+          if (_e.length !== 2) continue;
+          if (_e.indexOf(keepCh) < 0) continue;
+          var pos = _e.indexOf(keepCh);
+          if (pos !== 0 && pos !== 1) continue;
+          var other = _e[1 - pos];
+          if (exclude[other]) continue;
+          if (WEAK_SINGLE.has(other)) continue;
+          var oi = charPoet(other);
+          if (!oi) continue;
+          if (keepInfo && !tribeCompatible(oi.t, keepInfo.t)) continue;
+          var cc1 = charInfo(_e[0]), cc2 = charInfo(_e[1]);
+          var n1 = splitTone(cc1.readings[0] || ''), n2 = splitTone(cc2.readings[0] || '');
+          if (!(n2.tone === 1 || n2.tone === 2)) continue;
+          if (n1.tone === 1 || n1.tone === 2) continue;
+          var cnt2 = REALDB.names[_e][0];
+          if (cnt2 >= origCnt) continue;
+          if (!evalCandidate(_e, res.surname, res, res).ok) continue;
+          expand.push({ to: _e, count: cnt2, gain: (origCnt - cnt2) / Math.max(1, origCnt) });
+        }
+        expand.sort(function (a, b) { return b.gain - a.gain; });
+        expand.slice(0, 3).forEach(function (x) {
+          if (cands.some(function (c) { return c.to === x.to; })) return;
+          var added = x.to[0] === keepCh ? x.to[1] : x.to[0];
+          var ai = charPoet(added) || {};
+          cands.push({
+            from: given, to: x.to, gb: 2, netGain: x.gain,
+            why: '把单字名扩成双字「' + x.to + '」：保留原来的「' + keepCh + '」字，' +
+              '加上「' + added + '」（' + (ai.m || '') + '）。' +
+              '单字名的同字率高，是因为所有组合都压在这一字上；' +
+              '扩成双字后整名的辨识度明显更好，原来的立意也没丢。'
+          });
+        });
+        if (cands.length >= 2) return cands.slice(0, 3);
+      }
+
+      /* ② 退回：换成另一个真实单字名 */
+      var pool1 = realNameList().filter(function (x) { return x.g.length === 1; });
+      pool1.forEach(function (x) {
         if (cands.length >= 3) return;
-        if (c === keepOne.c) return;
-        if (WEAK_SINGLE.has(c)) return;
-        var ci = charInfo(c);
+        var ch = x.g;
+        if (ch === given) return;
+        if (exclude[ch]) return;
+        if (WEAK_SINGLE.has(ch)) return;
+        var pi = charPoet(ch);
+        if (!pi) return;
+        var ci = charInfo(ch);
         var tt = splitTone(ci.readings[0] || '');
         if (!(tt.tone === 1 || tt.tone === 2)) return;
-        var pi = charPoet(c);
-        if (!pi) return;
-        if (keepInfoOne && pi.t !== keepInfoOne.t) return;
-        if (keepInfoOne) {
-          var stO = keepOne.info.strokes || 10, stN = ci.strokes || 10;
-          if (Math.abs(stN - stO) > 8) return;
-        }
-        if (!evalCandidate(c, res.surname, res, res).ok) return;
+        /* 气质：优先同族；没有同族时允许「相近族」（德厚↔贵重、清灵↔清雅），
+           但不能跨到完全相反（德厚↔清冷）。 */
+        if (keepInfo && !tribeCompatible(pi.t, keepInfo.t)) return;
+        if (!evalCandidate(ch, res.surname, res, res).ok) return;
+        if (cands.some(function (c) { return c.to === ch; })) return;
         cands.push({
-          from: res.given, to: c, gb: 2,
-          why: '换成「' + c + '」（' + ci.readings[0] + '，' + pi.m + '，' + pi.t + '），单字名用得住。' +
-            (keepInfoOne ? '与原来的「' + keepOne.c + '」同属' + keepInfoOne.t + '一路。' : '')
+          from: given, to: ch, gb: 2, netGain: 0,
+          why: '换成「' + ch + '」（' + (ci.readings[0] || '') + '，' + pi.m + '，' + pi.t + '）' +
+            (keepInfo ? '，与原来的「' + given + '」同属' + keepInfo.t + '一路' : '') +
+            '，单字名立得住，末字落平声。'
         });
       });
-      return cands.length >= 2 ? cands.slice(0, 3) : [];
+      return cands.slice(0, 3);
     }
 
-    if (g.length !== 2) return [];
+    if (given.length !== 2) return [];
 
-    /* 双字名：在真实名字池里检索，而不是重新组字 */
-    var keepSet = {};
-    g.forEach(function (o) { keepSet[o.c] = 1; });
-    var keepInfo0 = charPoet(g[0].c), keepInfo1 = charPoet(g[1].c);
+    /* --- 双字名：在真实名库里找「保留一字」的候选 --- */
+    var keep0 = given[0], keep1 = given[1];
+    var info0 = charPoet(keep0), info1 = charPoet(keep1);
+    var list = realNameList();
 
-    NAME_POOL.forEach(function (nm) {
-      if (cands.length >= 3 || nm.length !== 2) return;
-      if (nm === res.given) return;
-      /* 必须与原名共享至少一个字，保证风格不突变 */
-      if (!keepSet[nm[0]] && !keepSet[nm[1]]) return;
-      /* 共享字之外的那个新字，必须和原名同族气质 */
-      var newChar = keepSet[nm[0]] ? nm[1] : nm[0];
+    list.forEach(function (x) {
+      var nm = x.g;
+      if (nm.length !== 2) return;
+      if (nm === given) return;
+      var share0 = nm.indexOf(keep0) >= 0;
+      var share1 = nm.indexOf(keep1) >= 0;
+      if (!share0 && !share1) return;
+      /* 必须只差一个字：两个字都换等于重新取名，不是「改字参考」 */
+      if (share0 && share1) return;
+
+      var newChar = share0 ? nm[1 - nm.indexOf(keep0)] : nm[1 - nm.indexOf(keep1)];
+      if (!newChar) return;
+      if (exclude[newChar]) return;
+
+      /* 重名压力必须比原名低，否则换了没意义 */
+      var candRec = REAL_NAMES[nm];
+      var candCount = candRec ? candRec[0] : 0;
+      var origRec = REAL_NAMES[given];
+      var origCount = origRec ? origRec[0] : 0;
+      if (candCount >= origCount) return;          /* 不比原来更稀，跳过 */
+
       var ni = charPoet(newChar);
       if (!ni) return;
-      var refInfo = keepSet[nm[0]] ? keepInfo1 : keepInfo0;
-      if (refInfo) {
-        var sameTribe = (ni.t === refInfo.t) ||
-          (/清灵|温润|清明|清芬|清辉|贵重|明朗|书卷|清雅/.test(ni.t) &&
-           /清灵|温润|清明|清芬|清辉|贵重|明朗|书卷|清雅/.test(refInfo.t));
-        if (!sameTribe) return;
+
+      /* 性别气质不能跨得离谱：「浩宇」（开阔）换成「宇诗」，
+         字义虽通，气质从豪迈跳到婉约，这不是「改字」而是「换人」。
+         判据：新字的气质族必须与被换掉的那个字同族，或至少不冲突。 */
+      var dropped = share0 ? keep1 : keep0;
+      var di = charPoet(dropped);
+      if (di && ni) {
+        var SOFT = /婉约|柔美|清丽|芳华|闺秀|妩媚|娇|柔/;
+        var BOLD = /雄浑|豪迈|开阔|刚健|壮阔|磅礴|峻拔/;
+        var dSoft = SOFT.test(di.t), nSoft = SOFT.test(ni.t);
+        var dBold = BOLD.test(di.t), nBold = BOLD.test(ni.t);
+        /* 原来刚的不能换成柔的，原来柔的也不能换成刚的 */
+        if (dBold && nSoft) return;
+        if (dSoft && nBold) return;
+        /* 气质族必须兼容（同族或允许跨的两组） */
+        if (di.t && ni.t && !tribeCompatible(di.t, ni.t)) return;
       }
-      /* 末字必须平声且有起伏 */
-      var ci = charInfo(nm[1]);
-      var t2 = splitTone(ci.readings[0] || '');
+
+      /* 末字必须平声 */
+      var ci2 = charInfo(nm[1]);
+      var t2 = splitTone(ci2.readings[0] || '');
       if (!(t2.tone === 1 || t2.tone === 2)) return;
       var ci1 = charInfo(nm[0]);
       var t1 = splitTone(ci1.readings[0] || '');
-      if ((t1.tone === 1 || t1.tone === 2)) return;
+      if (t1.tone === 1 || t1.tone === 2) return;   /* 需要起伏：首字不能也平 */
+
       if (!evalCandidate(nm, res.surname, res, res).ok) return;
-      if (cands.some(function (x) { return x.to === nm; })) return;
+      if (cands.some(function (c) { return c.to === nm; })) return;
+
+      /* 净收益：重名压力下降幅度 */
+      var gain = (origCount - candCount) / Math.max(1, origCount);
       cands.push({
-        from: res.given, to: nm, gb: ni && /清灵|温润|贵重|清明/.test(ni.t) ? 2 : 1,
-        why: '「' + nm + '」是真实在用的名字（见于各地公开花名册），' +
-          '保留了原名的「' + (keepSet[nm[0]] ? nm[0] : nm[1]) + '」字，' +
-          '「' + newChar + '」' + ni.m + '，末字落平、声调有起伏。'
+        from: given, to: nm,
+        gb: ni && /清灵|温润|贵重|清明|清雅|书卷/.test(ni.t) ? 2 : 1,
+        netGain: gain,
+        count: candCount,
+        why: '「' + nm + '」保留了「' + (share0 ? keep0 : keep1) + '」字，把「' +
+          (share0 ? keep1 : keep0) + '」换成「' + newChar + '」（' + ni.m + '）。' +
+          '末字落平声、声调有起伏，' +
+          '而且这种搭法比原来的更少见，辨识度更好。'
       });
     });
 
+    /* 排序：重名降幅大的优先；同档按用字雅驯度 */
+    cands.sort(function (a, b) {
+      return (b.netGain - a.netGain) || (b.gb - a.gb);
+    });
     return cands.slice(0, 3);
   }
 
@@ -2760,12 +2909,77 @@ window.__CHARPOET__={"山":{"m":"大地隆起之高","img":"厚重不移","q":"�
     return !!(cp && cp[c]);
   }
 
+  /* 给每条建议补上新名的真实得分（单字扩双字那条路径也会用到） */
+  function tagScores(list, res) {
+    list.forEach(function (x) {
+      var probe = analyze(res.surname + x.to, 'n');
+      x.candTotal = (probe && !probe.error) ? probe.total : 0;
+      x.candScores = (probe && !probe.error) ? probe.scores : null;
+    });
+  }
+
   function suggest(res) {
     var out = [];
     var exclude = res.full.split('');
     var last = res.last;
 
-    /* 末字为仄 → 换平声同韵/近韵 */
+    /* 单字名：优先走「扩成双字」这条独立路径。
+       原来单字名会被下面的「末字换平声」逻辑提前截走，
+       结果「懿」只能在单字里换（懿→白/吉/溪），又生硬又丢立意。
+       单字名扩双字是更合理的建议方向，必须先跑。 */
+    if (res.given.length === 1) {
+      var singleOut = pairSuggest(res, []);
+      /* 注意：不能直接 return，否则会跳过下面「重新跑八项、把新名总分带出来」的收尾，
+         导致界面显示「新名八项得分 — / 100」。 */
+      if (singleOut.length) {
+        out = singleOut;
+        tagScores(out, res);
+        return out.slice(0, 3);
+      }
+      /* 扩不出来时再落到下面的通用逻辑（就会用单字替换） */
+    }
+
+    /* 末字为仄 → 优先从真实姓名库里找「保留首字、末字换平声」的现成名。
+       旧路径是「遍历所有平声字逐个试」，容易拼出「懿→白」这种气质跳变、
+       且根本不像名字的组合。真实库里的名字至少有「有人真这么叫」这一层保证。 */
+    if (!last.ping && res.given.length === 2 && REALDB && REALDB.names) {
+      var keepFirst = res.given[0];
+      var _origN = REAL_NAMES[res.given];
+      var _origC = _origN ? _origN[0] : 0;
+      var realFix = [];
+      for (var _r in REALDB.names) {
+        if (_r.length !== 2) continue;
+        if (_r[0] !== keepFirst) continue;
+        if (_r === res.given) continue;
+        var _c2 = charInfo(_r[1]);
+        var _t2 = splitTone(_c2.readings[0] || '');
+        if (!(_t2.tone === 1 || _t2.tone === 2)) continue;      /* 末字必须平声 */
+        var _c1 = charInfo(_r[0]);
+        var _t1 = splitTone(_c1.readings[0] || '');
+        if (_t1.tone === 1 || _t1.tone === 2) continue;        /* 首字要仄，才有起伏 */
+        var _cnt = REALDB.names[_r][0];
+        if (_cnt >= _origC) continue;
+        /* 气质一致性 */
+        var _oi = charPoet(res.given[1]);
+        var _ni = charPoet(_r[1]);
+        if (!_ni) continue;
+        if (_oi && _oi.t && _ni.t && _oi.t !== _ni.t) continue;
+        if (!evalCandidate(_r, res.surname, res, res).ok) continue;
+        realFix.push({ to: _r, count: _cnt, gain: (_origC - _cnt) / Math.max(1, _origC) });
+      }
+      realFix.sort(function (a, b) { return b.gain - a.gain; });
+      realFix.slice(0, 3).forEach(function (x) {
+        if (out.some(function (o) { return o.to === x.to; })) return;
+        out.push({
+          from: res.given, to: x.to,
+          why: '「' + x.to + '」把末字「' + res.given[1] + '」换成平声的「' + x.to[1] + '」，' +
+            '尾音收得开、不憋气，整体读着比原来顺。'
+        });
+      });
+      if (out.length >= 2) return out.slice(0, 3);
+    }
+
+    /* 末字为仄 → 换平声同韵/近韵（真实库里找不到时的兜底） */
     if (!last.ping) {
       var pool = pingPool('ping', exclude, res.gender);
       /* 末字替换必须「能当名字的末字」：语义要立得住，不能拿「多」「的」「是」凑韵。
@@ -2968,24 +3182,24 @@ window.__CHARPOET__={"山":{"m":"大地隆起之高","img":"厚重不移","q":"�
     }
 
     /* ===== 最终闸门：所有建议都必须「真实存在过」=====
-       不管是哪条路径生成的，最后统一过滤一遍：
-       单字名 → 必须在单字名白名单内；
-       双字名 → 必须在真实花名册名字池内，或与原名只差一个字且新字在名字常用字内。
-       这一步是为了彻底杜绝「语学」「语言」这类凭空组出来的词。 */
-    var POOL = window.__NAMEPOOL__ || [];
-    var POOL_SET = {};
-    POOL.forEach(function (n) { POOL_SET[n] = 1; });
+       判据统一改用 15.25 万条真实姓名（19,465 个名），不再用旧的 774 个名字池——
+       那池子太小，导致 8 个测试名里 7 个拿不到建议。
+
+       规则：
+         单字名 → 必须在真实单字名里出现过；
+         双字名 → 必须在真实两字名里出现过（这是最硬的标准：
+                  名字是被人叫出来的，没人用过的组合，大概率是词不是名）。 */
     out = out.filter(function (x) {
-      if (res.gName.length === 1) {
-        var SINGLE_OK = '峻晟源牧翌一天元持裕哲睿朗澈晏朔屹野川岸洲屿岑岚曦晗昕昱煦旸昀晓昭暻';
-        return SINGLE_OK.indexOf(x.to) >= 0;
-      }
-      /* 唯一标准：必须在真实名字池里出现过。
-         「只差一个字」不算数——那正是「云群」「允群」能混进来的口子。 */
-      return !!POOL_SET[x.to];
+      if (!REALDB || !REALDB.names) return true;    /* 无库时不拦 */
+      var rec = REALDB.names[x.to];
+      if (!rec) return false;
+      if (res.given.length === 1) return x.to.length === 1;
+      if (res.given.length === 2) return x.to.length === 2;
+      return true;
     });
 
     /* 收尾：每条建议都必须重新跑完八项判定，并把新名总分带出来 */
+    tagScores(out, res);
     out.forEach(function (x) {
       var probe = analyze(res.surname + x.to, 'n');
       x.candTotal = (probe && !probe.error) ? probe.total : 0;
@@ -3885,6 +4099,23 @@ window.__CHARPOET__={"山":{"m":"大地隆起之高","img":"厚重不移","q":"�
   function sugBox(res) {
     var s = A.suggest(res);
     if (!s.length) {
+      /* 「没建议」有三种完全不同的原因，必须分开说，不能一律讲「不需要改」。
+         混在一起讲是撒谎：有谐音硬伤的名字（杨伟→阳萎）绝不是「不需要改」。 */
+      var hardWhy = [];
+      if (res.hom && res.hom.length) {
+        hardWhy.push('「' + res.hom[0].word + '」这个谐音');
+      }
+      if (res.trapHit) hardWhy.push('姓氏「' + res.surname + '」的连读雷区');
+      if (res.diaHits && res.diaHits.length) hardWhy.push('方言里读成「' + res.diaHits[0].word + '」');
+      if (hardWhy.length) {
+        return '<div class="sug-empty sug-hard">' +
+          '<div class="se-mark">!</div>' +
+          '<div><div class="se-t">问题卡在字本身，不是换一个字能解决的</div>' +
+          '<div class="se-d">这个名字的短板是' + hardWhy.join('、') + '，而它来自<b>保留下来的那个字与姓氏的组合</b>。' +
+          '只换其中一个字，谐音依然成立——所以这里没有给出「改一个字」的建议，' +
+          '因为给了也不解决问题。<br>真要改，方向是<b>换掉出问题的那一字</b>（比如把撞谐音的字整个换掉），' +
+          '而不是在原有读音上做微调。</div></div></div>';
+      }
       return '<div class="sug-empty">' +
         '<div class="se-mark">✓</div>' +
         '<div><div class="se-t">这个名字不需要改</div>' +
