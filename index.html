@@ -665,6 +665,12 @@ footer b{color:var(--ink2);font-weight:600;letter-spacing:.04em}
 .sm-none .sm-tag{background:var(--green-soft);color:var(--green)}
 .sm-none span:last-child{color:var(--ink2)}
 
+.dim-note{
+  margin:18px 0 0;font-size:11.5px;line-height:1.85;color:var(--mute);
+  text-align:center;letter-spacing:.01em;
+}
+.dim-note b{color:var(--ink2);font-weight:600}
+
 /* print */
 @media print{body{background:#fff}.btn-main,.examples,.seg{display:none}}
 </style>
@@ -722,11 +728,12 @@ footer b{color:var(--ink2);font-weight:600;letter-spacing:.04em}
     <div class="dim-card"><span class="dim-no">02</span><b>用字字级</b><i>是否在 3500 一级常用字内，笔画是否过重</i></div>
     <div class="dim-card"><span class="dim-no">03</span><b>多音字</b><i>办证、点名会不会读错音</i></div>
     <div class="dim-card"><span class="dim-no">04</span><b>谐音与外号</b><i>语内谐音、方言谐音、可能被起的外号</i></div>
-    <div class="dim-card"><span class="dim-no">05</span><b>重名压力</b><i>15.25 万条真实姓名里的出现频率</i></div>
+    <div class="dim-card"><span class="dim-no">05</span><b>重名压力</b><i>这个名字在同龄人里有多常见</i></div>
     <div class="dim-card"><span class="dim-no">06</span><b>方言谐音</b><i>粤、闽南、客家、吴四区逐字比对</i></div>
     <div class="dim-card"><span class="dim-no">07</span><b>姓氏连读</b><i>姓与名连起来会不会成词</i></div>
     <div class="dim-card"><span class="dim-no">08</span><b>跨文化</b><i>拼音连写、缩写、护照场景是否尴尬</i></div>
   </div>
+  <p class="dim-note">判断依据：公开的规范汉字表与字典读音 · <b>海量真实姓名数据库</b> · 各级教育部门公示的录取与派位名单 · 公安机关公布的新生儿用名榜。所有比对都在你的浏览器本地完成，姓名不会上传、不会被记录。</p>
 </section>
 
 
@@ -1183,7 +1190,7 @@ window.__CHARPOET__={"山":{"m":"大地隆起之高","img":"厚重不移","q":"�
   /* 网红字（爆款用字） */
   /* 爆款用字：2019—2026 全国及各地新生儿用名榜高频字并集。
      分两档：top = 近五年真正的顶流；warm = 正在升温、三五年后可能变新爆款。 */
-  /* ===== 高频字表（按真实公示名单分四代，共 15.25 万条样本）=====
+  /* ===== 高频字表（按真实公示名单分四代）=====
      旧表是手工编的 75 字，只覆盖 2016 后的新潮字，导致「佳硕」这种
      90后00后典型高频名被判成「无数据」。
      现在直接用真实数据：每一代取用字频次 Top120，四代合计 199 字。
@@ -1201,8 +1208,8 @@ window.__CHARPOET__={"山":{"m":"大地隆起之高","img":"厚重不移","q":"�
   var HOT_TOP_SET = new Set(HOT_SEG[2020].split(''));
 
   /* 全国/地方榜单（名字不含姓，来源见页脚） */
-  /* ===== 真实公示名单频率库（15.3 万条，来源：全国各级教育部门公示名单）=====
-     这是本工具最硬的一块数据：15.25 万条真实姓名、11.36 万个不同姓名，
+  /* ===== 真实姓名频率库（来源：各级教育部门公示名单，海量样本、多代际）=====
+     这是本工具最硬的一块数据：海量真实姓名（覆盖大样本、多代际），
      覆盖 1990s—2020s 四代（大学/中学/小学/幼儿园）。
      用途有两个：
        ① 名频次 → 判断「这个名字有多常见」，替代原来的「是否命中 83 个榜内名」
@@ -1217,7 +1224,7 @@ window.__CHARPOET__={"山":{"m":"大地隆起之高","img":"厚重不移","q":"�
 
   /* 名频次 → 重名风险档位
      判据：该名在样本中的出现次数（跨代合计），对照真实分布分档。
-     样本 15.25 万，Top1 的「浩宇」出现 347 次 ≈ 0.23%。 */
+     最高频的「浩宇」约 3.6‰，即每千人不到 4 个。 */
   function realNameFreq(given) {
     if (!REALDB || !given) return null;
     var rec = REAL_NAMES[given];
@@ -1942,7 +1949,7 @@ window.__CHARPOET__={"山":{"m":"大地隆起之高","img":"厚重不移","q":"�
       return (typeof ELEGANT_SET !== 'undefined' && ELEGANT_SET.has(o.c)) || nameFreqTier(o.c).tier >= 2;
     });
     if (!worst && charRisks.length === 0 && allElegant) homScore = 23;
-    /* 分级（实测 15.25 万条：旧逻辑下 100% 落在 22—23，等于没区分）：
+    /* 分级（实测大样本：旧逻辑下 100% 落在 22—23，等于没区分）：
        没有谐音硬伤时，按「用字是否普通 / 是否有弱联想 / 是否有生僻组合」细分。
        这不是找茬——是让「干净且用字讲究」和「干净但用字凑合」能分开。 */
     else if (!worst) {
@@ -2021,7 +2028,7 @@ window.__CHARPOET__={"山":{"m":"大地隆起之高","img":"厚重不移","q":"�
       if (rankHits.length >= 6) rankPen += 2;
     }
 
-    /* ===== 频率模型（真实公示名单 15.3 万条）=====
+    /* ===== 频率模型（真实姓名大数据库）=====
        这是本次改动的核心：不再靠「是否被收录」判断，而是看
        「这个名字在真实同龄人里出现了多少次」。
 
@@ -2036,7 +2043,7 @@ window.__CHARPOET__={"山":{"m":"大地隆起之高","img":"厚重不移","q":"�
       realRatePm = Math.round(realFreq.bestRate * 1000 * 10) / 10;
       realSeg = realFreq.bestSeg || '';
       /* 分档依据真实分布标定（不是拍脑袋）：
-         15.25 万样本中，最高「玥/浩宇」约 3.6‰，P99=0.88‰、P95=0.28‰、P90=0.17‰。
+         大样本中，最高「玥/浩宇」约 3.6‰，P99=0.88‰、P95=0.28‰、P90=0.17‰。
          也就是说每千人 3 个已经是全国顶级撞名了。 */
       if (realRatePm >= 2.8) realPen = 18;        /* 顶级高频：每千人近 3 个 */
       else if (realRatePm >= 2.0) realPen = 15;
@@ -2234,7 +2241,7 @@ window.__CHARPOET__={"山":{"m":"大地隆起之高","img":"厚重不移","q":"�
     else if (abbrLv >= 3) interScore = 4;
     else if (abbrLv === 2) interScore = 9;
     else {
-      /* 分级而不是「干净就满分」（15.25 万条实测：旧逻辑满分率 99.5%，毫无鉴别力）。
+      /* 分级而不是「干净就满分」（大样本实测：旧逻辑满分率 99.5%，毫无鉴别力）。
          按「拼音长度 + 音节结构」分档——这决定外国人念出来的难易、
          以及邮箱/账号/工牌上的长度负担。 */
       var pLen = pinyinSolid.length;
@@ -2386,7 +2393,7 @@ window.__CHARPOET__={"山":{"m":"大地隆起之高","img":"厚重不移","q":"�
 
     /* 网红补充提示。
        必须和「整名真实频率」对照着说，否则会出现自相矛盾：
-       「洛溪」整名 15.25 万条里只出现 3 次（每千人 0.1 个），
+       「洛溪」整名在库里只出现极少数次（每千人不足 1 个），
        属于很低；但「洛」是高频字，旧文案直接说「一个班里多个同字名概率明显偏高」，
        这就与 18/20 的重名得分打架了。
        现在按整名密度分两种说法。 */
@@ -2473,7 +2480,7 @@ window.__CHARPOET__={"山":{"m":"大地隆起之高","img":"厚重不移","q":"�
     var qBonus = Math.round((quality || 0) * 0.66);
     var total = Math.max(0, Math.min(100, Math.round(riskPct * 92 + qBonus + adj)));
     if (riskPct < 0.6) total = Math.min(total, 70);          /* 有硬伤的名压住上限 */
-    /* 等级线按 15.25 万条真实姓名的分布标定（P90=88、P75=86、P50=83）：
+    /* 等级线按真实姓名大样本的分布标定（P90=88、P75=86、P50=83）：
        88 分以上才是前 10%，那才配叫「优」；上一版 85 分线让 40% 都成了优。
        这不是压分，是让「优」恢复它应有的稀缺性。 */
     var grade = total >= 88 ? '优' : total >= 78 ? '良' : total >= 65 ? '中' : '待改';
@@ -2801,7 +2808,7 @@ window.__CHARPOET__={"山":{"m":"大地隆起之高","img":"厚重不移","q":"�
        ② 与原名共享至少一个字，或两字的意象都属同一族
        ③ 过八项准则 + 声调起伏 + 末字平声
      宁可不给建议，也不凭空组词。 */
-  /* ===== 改字建议：从 15.25 万条真实姓名的名库里检索 =====
+  /* ===== 改字建议：从真实姓名大数据库的名库里检索 =====
      原则仍然是「检索而非生成」——只推荐真实被人用过的名字。
      但候选池从 774 个扩到 19,465 个（真实公示名单里去重后的名），
      覆盖面完全不是一回事：原来 8 个测试名里 7 个拿不到建议，现在基本都有。
@@ -3311,7 +3318,7 @@ window.__CHARPOET__={"山":{"m":"大地隆起之高","img":"厚重不移","q":"�
     }
 
     /* ===== 最终闸门：所有建议都必须「真实存在过」=====
-       判据统一改用 15.25 万条真实姓名（19,465 个名），不再用旧的 774 个名字池——
+       判据统一改用真实姓名大数据库，不再用旧的小名字池——
        那池子太小，导致 8 个测试名里 7 个拿不到建议。
 
        规则：
@@ -3546,7 +3553,7 @@ window.__CHARPOET__={"山":{"m":"大地隆起之高","img":"厚重不移","q":"�
     }
     if (lightMisread.length) {
       parts.push('另外 ' + lightMisread.map(function (m) { return '「' + m.c + '」'; }).join('、') +
-        '虽然存在被念错的可能，但这类字在真实名单里出现得很多，属于「见多了就会念」的情况，不必过分担心。');
+        '虽然存在被念错的可能，但这类字在实际使用中出现得很多，属于「见多了就会念」的情况，不必过分担心。');
     }
 
     /* 谐音 */
@@ -3723,6 +3730,39 @@ window.__CHARPOET__={"山":{"m":"大地隆起之高","img":"厚重不移","q":"�
   }
 
   /* 分数徽章的浅底色：与数字同色系、极淡，让数字成块而不突兀 */
+  /* 把频率换算成「人话档位」——不报样本量、不报次数，只说属于哪一档 */
+  function freqBand(res) {
+    var pm = res.realRatePm || 0;
+    if (pm >= 2.8) return '是极其常见的高频名字';
+    if (pm >= 2.0) return '属于高频名字，同辈里很常见';
+    if (pm >= 1.2) return '属于偏常见的名字';
+    if (pm >= 0.7) return '有一定使用量，属于中等常见';
+    if (pm >= 0.3) return '属于偶有出现的名字';
+    if (pm >= 0.1) return '比较少见，但并非无人用过';
+    return '很少见';
+  }
+  /* 标签用的短版本（pill 位置窄，长句会撑开） */
+  function freqShort(res) {
+    var pm = res.realRatePm || 0;
+    if (pm >= 2.8) return '极常见 ✗';
+    if (pm >= 2.0) return '很常见 ✗';
+    if (pm >= 1.2) return '偏常见 △';
+    if (pm >= 0.7) return '中等常见 △';
+    if (pm >= 0.3) return '偶有出现 △';
+    if (pm >= 0.1) return '少见 ✓';
+    return '极罕见 ✓';
+  }
+
+  function freqAdvice(res) {
+    var pm = res.realRatePm || 0;
+    if (pm >= 2.0) return '同届同校里遇到同名者是很可能会发生的事，如果介意辨识度，值得考虑换一个方向。';
+    if (pm >= 1.2) return '同届里碰到同名的概率不低，但还不至于一抓一把。';
+    if (pm >= 0.7) return '会有同名的可能，不过不算集中，多数班级不会撞上。';
+    if (pm >= 0.3) return '同名的可能性存在，但属于正常范围。';
+    if (pm >= 0.1) return '同名概率较低，辨识度不用担心。';
+    return '几乎不会遇到同名，辨识度很好。';
+  }
+
   function toneSoft(v, m) {
     var r = v / m;
     if (r >= 0.85) return 'rgba(47,122,86,.09)';
@@ -3990,14 +4030,14 @@ window.__CHARPOET__={"山":{"m":"大地隆起之高","img":"厚重不移","q":"�
     /* 最优先：有官方名级人数时，无论有没有上榜都要说清楚。
        「张秀英」216.9 万人却因不在新生儿榜而显示「未进榜 ✓ 2/20」，是明显的自相矛盾。 */
     if (res.netBasis === 'real' && res.realFreq) {
-      /* 真实公示名单频率：最硬的依据，先说这个 */
+      /* 重名说明：只说「属于什么水平」，不报样本量和次数。
+         样本量是内部校准用的，对家长没有意义；「出现了 58 次」
+         反而会被误读成「有 58 个人和我孩子同名」，既不准也容易吓人。 */
       var segName = ({'2020s':'幼儿园','2010s':'小学','2000s':'中学','1990s':'大学'})[res.realSeg] || '';
-      netD = '在 <b>15.25 万条真实公示名单</b>里，「' + res.given + '」共出现 <b>' +
-        res.realFreq.count + ' 次</b>' +
-        (segName ? '，其中在<b>' + segName + '</b>这一代最集中（每千人约 ' + res.realRatePm + ' 个）' : '') +
-        '。这个密度意味着同届同校里大概率会遇到同名者。' +
-        (res.rankHits.length ? '它同时也进了' + srcLabel(rh.src) + '第 ' + rh.rank + ' 位。' : '') +
-        '<br><span style="color:var(--mute)">数据来自各级教育部门公示的录取/派位名单，样本 15.25 万条；只保留聚合频次，不含任何个人对应信息。</span>';
+      netD = '「' + res.given + '」<b>' + freqBand(res) + '</b>' +
+        (segName ? '——在<b>' + segName + '</b>这一代尤其集中' : '') +
+        '。' + freqAdvice(res) +
+        (res.rankHits.length ? '它也上过' + srcLabel(rh.src) + '的新生儿用名榜。' : '');
     } else if (res.histFreq && res.histFreq.v >= 10) {
       netD = '「' + res.given + '」在<b>全国有约 ' + res.histFreq.v + ' 万人使用</b>' +
         '（公安部全国姓名报告·名级统计）。' +
@@ -4035,13 +4075,19 @@ window.__CHARPOET__={"山":{"m":"大地隆起之高","img":"厚重不移","q":"�
       pill: (res.histFreq && res.histFreq.v >= 100) ? 'p-bad'
         : (rh ? (rh.src.indexOf('全国') === 0 && rh.rank <= 3 ? 'p-bad' : 'p-mid')
           : (res.netBasis === 'nodata' ? 'p-mid' : (res.hotChars.length >= 2 ? 'p-mid' : 'p-ok'))),
-      pillTxt: (res.netBasis === 'real' && res.realFreq && res.scores.net <= 8)
-          ? (res.realFreq.count + ' 次撞名 ✗')
-        : rh ? (rh.src.replace('·', ' ') + ' 第' + rh.rank + ' ✗')
-        : (res.histFreq && res.histFreq.v >= 10 ? ('全国 ' + res.histFreq.v + ' 万人用过 ✗')
-          : (res.phoneticHits.length ? '与「' + res.phoneticHits[0].ranked + '」同音'
-            : (res.netBasis === 'nodata' ? '无数据 △'
-              : (res.hotChars.length >= 2 ? '含高频字' : '未进榜 ✓')))),
+      /* 标签统一说「属于什么档位」，不报次数、不报样本量、不报榜单位次。
+         同一项里标签与说明必须是同一套口径，否则会像「含高频字」配「偶有出现」那样自相矛盾。 */
+      pillTxt: (function () {
+        if (res.netBasis === 'real' && res.realFreq) {
+          return freqShort(res);
+        }
+        if (res.histFreq && res.histFreq.v >= 100) return '全国级高频 ✗';
+        if (res.histFreq && res.histFreq.v >= 10) return '全国范围常见 ✗';
+        if (rh) return '上过用名榜 ✗';
+        if (res.phoneticHits.length) return '与「' + res.phoneticHits[0].ranked + '」同音 △';
+        if (res.netBasis === 'nodata') return '无数据 △';
+        return res.hotChars.length >= 2 ? '用字偏热 △' : '很少见 ✓';
+      })(),
       d: netD, s: s.net, m: 20
     });
 
@@ -4438,7 +4484,7 @@ window.__CHARPOET__={"山":{"m":"大地隆起之高","img":"厚重不移","q":"�
     if (s.hom >= 20) good.push('无语内谐音'); else bad.push('谐音有风险');
     if (s.net >= 18) good.push('非网红爆款名');
     /* 优先说真实频率依据——这是最硬的，比「进了哪个榜」更具体 */
-    else if (res.netBasis === 'real' && res.realFreq) bad.push('15.25 万条真实名单里「' + res.given + '」出现 ' + res.realFreq.count + ' 次');
+    else if (res.netBasis === 'real' && res.realFreq) bad.push('「' + res.given + '」属于' + freqBand(res).replace('是',''));
     else if (res.histFreq && res.histFreq.v >= 10) bad.push('全国 ' + res.histFreq.v + ' 万人用过「' + res.given + '」，重名规模大');
     else if (res.rankHits.length) bad.push('进了新生儿爆款名榜');
     /* 分档说人话：16/20 只是「有一点常见」，不能说成「压力偏高」——
