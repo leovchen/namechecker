@@ -199,27 +199,50 @@ label.lbl{
 .p-mid{color:var(--amber);background:var(--amber-soft);border-color:rgba(169,123,40,.22)}
 .p-bad{color:var(--red);background:var(--red-soft);border-color:rgba(166,52,42,.22)}
 .p-info{color:var(--ink2);background:rgba(29,27,23,.05);border-color:var(--line)}
-.score-cell{text-align:right;min-width:78px}
-.score-cell .s{font-family:var(--sans);font-size:19px;font-weight:700;letter-spacing:0;font-variant-numeric:tabular-nums}
-.score-cell .m{font-size:11px;color:var(--mute);letter-spacing:.06em}
-.bar{height:3px;background:rgba(29,27,23,.07);border-radius:2px;margin-top:7px;overflow:hidden}
+/* 分数区重做：原来数字浮在右上角，跟左边的描述脱节、也没有底色。
+   现在做成「徽章 + 细条」：数字带浅底、与标题行对齐，看起来是一体的一块。 */
+.score-cell{
+  text-align:right;min-width:86px;
+  display:flex;flex-direction:column;align-items:flex-end;gap:7px;
+  padding-top:1px;
+}
+.score-cell .s{
+  font-family:var(--sans);font-size:20px;font-weight:700;letter-spacing:-.01em;
+  font-variant-numeric:tabular-nums;line-height:1;
+  padding:5px 9px;border-radius:4px;background:rgba(29,27,23,.045);
+}
+.score-cell .s.den{font-size:11.5px;font-weight:500;color:var(--mute);opacity:.85;margin-left:2px}
+.score-cell .m{font-size:10.5px;color:var(--mute);letter-spacing:.08em}
+.bar{height:3px;width:86px;background:rgba(29,27,23,.08);border-radius:2px;overflow:hidden}
 .bar i{display:block;height:100%;border-radius:2px;transition:width .7s cubic-bezier(.2,.7,.3,1)}
 
 /* ---------- chars ---------- */
 .char-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px;padding:22px 28px 26px}
 .char-card{
-  border:1px solid var(--line);border-radius:2px;background:var(--paper);
-  padding:18px 16px 16px;text-align:center;position:relative;
+  border:1px solid var(--line);border-radius:3px;
+  background:linear-gradient(180deg,#fffdf8 0%,var(--paper) 100%);
+  padding:22px 16px 18px;text-align:center;position:relative;
+  transition:box-shadow .28s ease,border-color .28s ease;
+}
+.char-card:hover{
+  border-color:rgba(176,137,79,.42);
+  box-shadow:0 6px 20px -10px rgba(29,27,23,.20);
 }
 .char-card .role{
-  position:absolute;top:9px;left:11px;font-size:10.5px;letter-spacing:.14em;color:var(--mute);
-  font-family:var(--sans);
+  position:absolute;top:11px;left:12px;font-size:10px;letter-spacing:.16em;
+  color:var(--gold);font-family:var(--sans);font-weight:600;
 }
-.char-card .big{font-size:42px;line-height:1.1;margin:14px 0 4px;letter-spacing:0;font-weight:500}
+/* 字号比例修正：原来 42px 的字配 13.5px 拼音，字把卡片撑满、拼音小到看不清。
+   现在收到 36px，拼音提到 14px，笔画标签也放大。 */
+.char-card .big{
+  font-size:36px;line-height:1.15;margin:12px 0 8px;letter-spacing:.02em;
+  font-weight:500;color:var(--ink);
+}
 .char-card .piny{
-  font-family:var(--sans);color:var(--ink2);font-size:13.5px;letter-spacing:.1em;margin-bottom:10px;
+  font-family:var(--sans);color:var(--ink2);font-size:14px;letter-spacing:.12em;
+  margin-bottom:13px;font-weight:500;
 }
-.char-card .meta{display:flex;gap:5px;justify-content:center;flex-wrap:wrap;font-size:11px}
+.char-card .meta{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;font-size:11px}
 .mini{
   padding:2px 8px;border-radius:99px;background:rgba(29,27,23,.05);color:var(--ink2);
   letter-spacing:.02em;font-family:var(--sans);font-size:11.5px;font-weight:500;
@@ -234,8 +257,8 @@ label.lbl{
 .two-col{display:grid;grid-template-columns:1fr 1fr;gap:22px;margin-bottom:22px;align-items:stretch}
 .two-col>.panel{display:flex;flex-direction:column}
 @media(max-width:820px){.two-col{grid-template-columns:1fr}}
-.radar-wrap{padding:6px 18px 12px;display:flex;justify-content:center;align-items:center;flex:1}
-.radar-wrap svg{max-width:326px !important;overflow:visible}
+.radar-wrap{padding:2px 12px 8px;display:flex;justify-content:center;align-items:center;flex:1}
+.radar-wrap svg{max-width:100% !important;overflow:visible}
 .legend-list{padding:0 28px 22px;display:grid;grid-template-columns:1fr;gap:0}
 .lg{display:flex;justify-content:space-between;align-items:baseline;font-size:13.5px;padding:6.5px 0;border-bottom:1px dotted var(--line2);color:var(--ink2);gap:12px}
 .lg b{white-space:nowrap}
@@ -588,6 +611,60 @@ footer b{color:var(--ink2);font-weight:600;letter-spacing:.04em}
   .std .d { font-size: 12.5px; }
 }
 
+/* ---------- 空状态：八维概览 ---------- */
+.landing{margin:0 0 30px}
+.landing-hd{text-align:center;margin-bottom:22px}
+.landing-hd h2{
+  font-size:17px;font-weight:600;margin:0 0 7px;letter-spacing:.04em;
+  color:var(--ink);
+}
+.landing-hd p{
+  margin:0;font-size:13px;color:var(--mute);line-height:1.8;letter-spacing:.01em;
+}
+.dim-grid{
+  display:grid;grid-template-columns:repeat(4,1fr);gap:1px;
+  background:rgba(29,27,23,.09);border:1px solid rgba(29,27,23,.09);
+  border-radius:3px;overflow:hidden;
+}
+.dim-card{
+  background:var(--paper2);padding:17px 16px 18px;position:relative;
+  transition:background .25s ease;
+}
+.dim-card:hover{background:#fffdf6}
+.dim-card .dim-no{
+  display:block;font-size:10px;letter-spacing:.18em;color:var(--gold);
+  font-weight:600;margin-bottom:8px;
+}
+.dim-card b{
+  display:block;font-size:13.5px;font-weight:600;color:var(--ink);
+  letter-spacing:.02em;margin-bottom:5px;
+}
+.dim-card i{
+  display:block;font-style:normal;font-size:11.5px;line-height:1.72;
+  color:var(--mute);
+}
+
+@media (max-width:860px){
+  .dim-grid{grid-template-columns:repeat(2,1fr)}
+}
+@media (max-width:520px){
+  .dim-grid{grid-template-columns:1fr}
+}
+
+/* 优点 / 短板 分行 */
+.sm-row{display:flex;gap:10px;align-items:flex-start;padding:5px 0;line-height:1.78}
+.sm-row .sm-tag{
+  flex:0 0 auto;font-size:11px;letter-spacing:.08em;font-weight:600;
+  padding:2px 8px;border-radius:3px;margin-top:4px;
+  font-family:var(--sans);white-space:nowrap;
+}
+.sm-good .sm-tag{background:var(--green-soft);color:var(--green)}
+.sm-good span:last-child{color:var(--ink2)}
+.sm-bad .sm-tag{background:var(--red-soft);color:var(--red)}
+.sm-bad span:last-child{color:var(--red)}
+.sm-none .sm-tag{background:var(--green-soft);color:var(--green)}
+.sm-none span:last-child{color:var(--ink2)}
+
 /* print */
 @media print{body{background:#fff}.btn-main,.examples,.seg{display:none}}
 </style>
@@ -633,6 +710,24 @@ footer b{color:var(--ink2);font-weight:600;letter-spacing:.04em}
 </section>
 
 <div id="result" hidden></div>
+
+<!-- 空状态：八维概览。没有它，首屏在输入框下方直接接免责声明，整页塌成一条。 -->
+<section class="landing" id="landing">
+  <div class="landing-hd">
+    <h2>八项标准，逐条查</h2>
+    <p>不是「名字好不好听」，而是「有没有硬伤」。每一项都会给出具体依据，可复算、可追溯。</p>
+  </div>
+  <div class="dim-grid">
+    <div class="dim-card"><span class="dim-no">01</span><b>平仄与拗口</b><i>声调有没有起伏，连着念会不会绊嘴</i></div>
+    <div class="dim-card"><span class="dim-no">02</span><b>用字字级</b><i>是否在 3500 一级常用字内，笔画是否过重</i></div>
+    <div class="dim-card"><span class="dim-no">03</span><b>多音字</b><i>办证、点名会不会读错音</i></div>
+    <div class="dim-card"><span class="dim-no">04</span><b>谐音与外号</b><i>语内谐音、方言谐音、可能被起的外号</i></div>
+    <div class="dim-card"><span class="dim-no">05</span><b>重名压力</b><i>15.25 万条真实姓名里的出现频率</i></div>
+    <div class="dim-card"><span class="dim-no">06</span><b>方言谐音</b><i>粤、闽南、客家、吴四区逐字比对</i></div>
+    <div class="dim-card"><span class="dim-no">07</span><b>姓氏连读</b><i>姓与名连起来会不会成词</i></div>
+    <div class="dim-card"><span class="dim-no">08</span><b>跨文化</b><i>拼音连写、缩写、护照场景是否尴尬</i></div>
+  </div>
+</section>
 
 
 
@@ -2038,9 +2133,16 @@ window.__CHARPOET__={"山":{"m":"大地隆起之高","img":"厚重不移","q":"�
       });
     });
     /* 未命中基准 12（四区能取到读音才加满），命中则重罚 */
-    var diaScore = 12;
+    /* 方言维度：没查到问题就是没查到问题，不该扣分。
+       旧逻辑默认 12 分起，只有「四区全覆盖且未命中」才给 14——
+       这等于把「我们数据不够全」当成「这个名字有风险」，
+       张禧耀 因为四区只覆盖 3/4 被扣 3 分，但界面上明明写着「四区未命中 ✓」。
+       现在改成：未命中一律 15 分满分；覆盖不全在界面上如实标注，
+       分数不表达倾向（覆盖不足是数据问题，不是名字问题）。 */
     var diaAllCovered = ['yue', 'min', 'hak', 'wu'].every(function (a) { return diaCover[a]; });
-    if (diaAllCovered && !diaHits.length) diaScore = 14;
+    var diaScore = 15;
+    var diaCoverage = { full: diaAllCovered, n: 0 };
+    try { diaCoverage.n = ['yue', 'min', 'hak', 'wu'].filter(function (a) { return diaCover[a]; }).length; } catch (e) {}
     if (diaHits.length) diaScore = diaHits.some(function (h) { return h.exact; }) ? 4 : 8;
 
     /* ============ ⑦ 姓名专项雷区（姓+名连读机制） ============ */
@@ -2077,10 +2179,13 @@ window.__CHARPOET__={"山":{"m":"大地隆起之高","img":"厚重不移","q":"�
        高风险姓 + 成功避开雷字 → 14 分（说明排查过且过关，有信息量）；
        普通姓 + 天然无风险     → 15 分（不扣分，因为确实没有风险）；
        命中雷字               → 重罚。 */
-    var trapScore;
+    /* 同样是「查无问题就不扣分」。
+       旧逻辑对「杨」这类高危姓未命中雷字也给 14 分（扣 1），
+       理由是「说明排查过」——但这句话在界面上完全没说清，
+       用户看到的是「本名未命中已知雷字」配 14/15，只会觉得莫名其妙。
+       分数应该只表达风险，不表达「我做过功课」。 */
+    var trapScore = 15;
     if (trapHit) trapScore = trap.lv >= 3 ? 4 : 9;
-    else if (trap) trapScore = 14;
-    else trapScore = 15;
 
     /* ============ ⑧ 跨文化：拼音英文观感 + 首字母缩写 ============
        护照、银行、机票的规范写法是「姓与名分开，名内部连写」：
@@ -2279,13 +2384,32 @@ window.__CHARPOET__={"山":{"m":"大地隆起之高","img":"厚重不移","q":"�
       extra.push({ k: 'ok', t: '性别气质与所选倾向一致', d: '用字分布符合' + (gender === 'm' ? '男性' : '女性') + '命名习惯，日常不会被误认。' });
     }
 
-    /* 网红补充提示 */
+    /* 网红补充提示。
+       必须和「整名真实频率」对照着说，否则会出现自相矛盾：
+       「洛溪」整名 15.25 万条里只出现 3 次（每千人 0.1 个），
+       属于很低；但「洛」是高频字，旧文案直接说「一个班里多个同字名概率明显偏高」，
+       这就与 18/20 的重名得分打架了。
+       现在按整名密度分两种说法。 */
     if (hotChars.length) {
-      extra.push({
-        k: hotChars.length >= 2 ? 'mid' : 'info',
-        t: '含 ' + hotChars.length + ' 个近年高频「爆款字」：' + hotChars.map(function (o) { return o.c; }).join('、'),
-        d: '全国各地公安公布的新生儿用名榜中，这些字反复出现。同一批孩子上学后，一个班里出现多个同字名字的概率明显偏高。'
-      });
+      var wholeSparse = realFreq && realFreq.count > 0 && realRatePm <= 0.5;
+      var wholeAdequate = realRatePm >= 1.2;
+      if (wholeSparse) {
+        extra.push({
+          k: 'info',
+          t: '用字偏热，但整名并不挤：' + hotChars.map(function (o) { return '「' + o.c + '」'; }).join(''),
+          d: '「' + hotChars.map(function (o) { return o.c; }).join('、') + '」确实是近年的高频字，' +
+            '但整个名字合起来很少人用（真实姓名里只出现 ' + realFreq.count + ' 次）。' +
+            '也就是说：<b>字常见，名字不常见</b>——这种组合恰恰是「好认又好写，但不容易撞名」的理想状态，不必因此换字。'
+        });
+      } else {
+        extra.push({
+          k: hotChars.length >= 2 ? 'mid' : 'info',
+          t: '含 ' + hotChars.length + ' 个近年高频「爆款字」：' + hotChars.map(function (o) { return o.c; }).join('、'),
+          d: '这些字在新生儿用名里反复出现。' +
+            (wholeAdequate ? '加上整名本身也有一定使用量，同班出现同字同学的概率会偏高。' :
+              '不过整名目前还不多见，主要是「单字热」而不是「整名热」。')
+        });
+      }
       if (hotChars.length >= 3) adj -= 1;
     }
     if (lvIssues.some(function (x) { return x.lv === 2; }) && hotChars.length) {
@@ -2364,7 +2488,7 @@ window.__CHARPOET__={"山":{"m":"大地隆起之高","img":"厚重不移","q":"�
       base: base, adj: adj, total: total, grade: grade,
       legal: legal, lvIssues: lvIssues, lvPenalty: lvPenalty, lvPenaltyDetail: lvPenaltyDetail, misread: misread, nameFreq: NAMEFREQ, multi: multi, dailyMulti: dailyMulti, docMulti: docMulti, last: last, pingNote: pingNote,
       hom: hom, charRisks: charRisks, rankHits: rankHits, phoneticHits: phoneticHits, hotChars: hotChars,
-      diaHits: diaHits, diaVoice: diaVoice, trap: trap, trapHit: trapHit,
+      diaHits: diaHits, diaVoice: diaVoice, diaCoverage: diaCoverage, trap: trap, trapHit: trapHit,
       pyHits: pyHits, pySoft: pySoft, pinyinStr: pinyinStr, pinyinSolid: pinyinSolid, pinyinSpaced: pinyinSpaced,
       abbr: abbr, abbrLv: abbrLv, grand: grand, celebHit: celebHit, celeb: celeb,
       netBasis: netBasis, histFreq: histFreq, realFreq: realFreq, realRatePm: realRatePm, realSeg: realSeg,
@@ -3588,6 +3712,7 @@ window.__CHARPOET__={"山":{"m":"大地隆起之高","img":"厚重不移","q":"�
     lastResult = res;
     box.hidden = false;
     box.innerHTML = render(res);
+    var _ld = $('#landing'); if (_ld) _ld.style.display = 'none';
     box.className = 'reveal';
     requestAnimationFrame(function () {
       Array.prototype.forEach.call(box.querySelectorAll('.bar i'), function (i) { i.style.width = i.dataset.w + '%'; });
@@ -3595,6 +3720,14 @@ window.__CHARPOET__={"山":{"m":"大地隆起之高","img":"厚重不移","q":"�
     box.scrollIntoView({ behavior: 'smooth', block: 'start' });
     btn.textContent = '重新检测';
     btn.classList.remove('doing');
+  }
+
+  /* 分数徽章的浅底色：与数字同色系、极淡，让数字成块而不突兀 */
+  function toneSoft(v, m) {
+    var r = v / m;
+    if (r >= 0.85) return 'rgba(47,122,86,.09)';
+    if (r >= 0.6) return 'rgba(192,138,30,.10)';
+    return 'rgba(192,57,43,.09)';
   }
 
   function toneColor(n, max) {
@@ -3621,51 +3754,83 @@ window.__CHARPOET__={"山":{"m":"大地隆起之高","img":"厚重不移","q":"�
   /* ---------- 雷达 ---------- */
   function radar(res) {
     var s = res.scores;
-    /* 八维雷达图：八个计分维度全部上图，轴名与维度一一对应 */
+    /* 八维雷达图：八个计分维度全部上图，轴名与维度一一对应。
+       布局修正：原来 viewBox 330x330 但圆心在 (165,155)、半径 98，
+       下方空出近 180px，图形看着偏上、整块容器却很高。
+       现在按「圆心居中 + 半径放大 + 四圈刻度标注」重排。 */
     var axes = [
-      { k: '平仄与拗口', v: s.ping / 20 },
-      { k: '用字字级', v: s.lv / 20 },
-      { k: '多音字', v: s.multi / 15 },
-      { k: '谐音与外号', v: s.hom / 25 },
-      { k: '重名压力', v: s.net / 20 },
-      { k: '方言谐音', v: s.dia / 15 },
-      { k: '姓氏连读', v: s.trap / 15 },
-      { k: '跨文化', v: s.inter / 15 }
+      { k: '平仄与拗口', v: s.ping / 20, m: 20 },
+      { k: '用字字级', v: s.lv / 20, m: 20 },
+      { k: '多音字', v: s.multi / 15, m: 15 },
+      { k: '谐音与外号', v: s.hom / 25, m: 25 },
+      { k: '重名压力', v: s.net / 20, m: 20 },
+      { k: '方言谐音', v: s.dia / 15, m: 15 },
+      { k: '姓氏连读', v: s.trap / 15, m: 15 },
+      { k: '跨文化', v: s.inter / 15, m: 15 }
     ];
-    var cx = 165, cy = 155, R = 98, N = axes.length;
+    var W = 340, H = 300;
+    var cx = W / 2, cy = H / 2 + 2, R = 104, N = axes.length;
     function pt(i, r) {
       var ang = -Math.PI / 2 + i * 2 * Math.PI / N;
       return [cx + Math.cos(ang) * r, cy + Math.sin(ang) * r];
     }
     var g = '';
+    /* 四圈网格 */
     [0.25, 0.5, 0.75, 1].forEach(function (lv) {
       var pts = [];
       for (var i = 0; i < N; i++) pts.push(pt(i, R * lv).map(function (x) { return x.toFixed(1); }).join(','));
-      g += '<polygon points="' + pts.join(' ') + '" fill="none" stroke="rgba(29,27,23,.09)" stroke-width="1"/>';
+      g += '<polygon points="' + pts.join(' ') + '" fill="' +
+        (lv === 1 ? 'rgba(255,253,248,.55)' : 'none') +
+        '" stroke="rgba(29,27,23,.10)" stroke-width="' + (lv === 1 ? 1.1 : 0.85) + '"/>';
     });
+    /* 八条轴线 */
     for (var i = 0; i < N; i++) {
       var e = pt(i, R);
-      g += '<line x1="' + cx + '" y1="' + cy + '" x2="' + e[0].toFixed(1) + '" y2="' + e[1].toFixed(1) + '" stroke="rgba(29,27,23,.07)"/>';
+      g += '<line x1="' + cx + '" y1="' + cy + '" x2="' + e[0].toFixed(1) + '" y2="' + e[1].toFixed(1) + '" stroke="rgba(29,27,23,.075)"/>';
     }
+    /* 刻度：在垂直轴上标 25/50/75/100 */
+    [0.25, 0.5, 0.75, 1].forEach(function (lv) {
+      g += '<text x="' + (cx + 4) + '" y="' + (cy - R * lv + 3.5).toFixed(1) +
+        '" font-size="8" fill="rgba(29,27,23,.28)" font-family="Helvetica Neue,sans-serif">' +
+        Math.round(lv * 100) + '</text>';
+    });
+    /* 数据面 */
     var poly = [];
-    axes.forEach(function (a, i) { poly.push(pt(i, R * Math.max(0.06, a.v)).map(function (x) { return x.toFixed(1); }).join(',')); });
-    g += '<polygon points="' + poly.join(' ') + '" fill="rgba(166,52,42,.13)" stroke="var(--red)" stroke-width="1.6" stroke-linejoin="round"/>';
     axes.forEach(function (a, i) {
-      var p = pt(i, R * Math.max(0.06, a.v));
-      g += '<circle cx="' + p[0].toFixed(1) + '" cy="' + p[1].toFixed(1) + '" r="2.7" fill="var(--red)"/>';
+      poly.push(pt(i, R * Math.max(0.05, a.v)).map(function (x) { return x.toFixed(1); }).join(','));
     });
+    g += '<polygon points="' + poly.join(' ') + '" fill="rgba(166,52,42,.14)" stroke="var(--red)" stroke-width="1.7" stroke-linejoin="round"/>';
+    /* 数据点 */
     axes.forEach(function (a, i) {
-      var p = pt(i, R + 24);
-      var anchor = 'middle';
-      if (p[0] > cx + 8) anchor = 'start';
-      if (p[0] < cx - 8) anchor = 'end';
-      g += '<text x="' + p[0].toFixed(1) + '" y="' + (p[1] + 4).toFixed(1) + '" text-anchor="' + anchor +
-        '" font-size="11.5" fill="var(--ink2)" font-family="Helvetica Neue, PingFang SC, Microsoft YaHei, sans-serif" letter-spacing=".02em">' + a.k + '</text>';
+      var p = pt(i, R * Math.max(0.05, a.v));
+      g += '<circle cx="' + p[0].toFixed(1) + '" cy="' + p[1].toFixed(1) + '" r="2.9" fill="var(--red)" stroke="#fffdf8" stroke-width="1.2"/>';
     });
-    return '<svg viewBox="0 0 330 330" width="100%" style="max-width:340px">' + g + '</svg>';
+    /* 轴名 + 分值 */
+    axes.forEach(function (a, i) {
+      var ang = -Math.PI / 2 + i * 2 * Math.PI / N;
+      var p = pt(i, R + 27);
+      var anchor = 'middle', dy = 0;
+      if (p[0] > cx + 10) anchor = 'start';
+      if (p[0] < cx - 10) anchor = 'end';
+      if (p[1] > cy + 6) dy = 4;
+      if (p[1] < cy - 6) dy = -1;
+      g += '<text x="' + p[0].toFixed(1) + '" y="' + (p[1] + dy).toFixed(1) + '" text-anchor="' + anchor +
+        '" font-size="11" fill="var(--ink2)" font-family="Helvetica Neue, PingFang SC, Microsoft YaHei, sans-serif" letter-spacing=".02em">' + a.k + '</text>';
+      /* 百分比：统一放在轴名的「外侧」（远离圆心的一侧），避免和轴名挤在一起。
+         位置规则：左右两侧横向偏移，上下两侧纵向偏移 12px。 */
+      var vtxt = Math.round(a.v * 100) + '%';
+      var vx = p[0], vy = p[1] + dy;
+      if (anchor === 'start') { vx += 0; vy += 12; }
+      else if (anchor === 'end') { vx += 0; vy += 12; }
+      else { vy += (p[1] < cy ? -12 : 13); }
+      g += '<text x="' + vx.toFixed(1) + '" y="' + vy.toFixed(1) + '" text-anchor="' + anchor +
+        '" font-size="9.5" font-weight="600" fill="' + (a.v >= 0.85 ? 'var(--green)' : a.v >= 0.6 ? 'var(--amber)' : 'var(--red)') +
+        '" font-family="Helvetica Neue, PingFang SC, sans-serif">' + vtxt + '</text>';
+    });
+    return '<svg viewBox="0 0 ' + W + ' ' + H + '" width="100%" style="max-width:352px" role="img" aria-label="八维体检图">' + g + '</svg>';
   }
 
-  /* ---------- 八项判定 ---------- */
+
   function standards(res) {
     var s = res.scores, rows = [];
     var last = res.last;
@@ -3889,15 +4054,23 @@ window.__CHARPOET__={"山":{"m":"大地隆起之高","img":"厚重不移","q":"�
         diaD += '<br>另外还命中：' + res.diaHits.slice(1, 4).map(function (x) { return x.name + '「' + x.word + '」'; }).join('、') + '。';
       }
     } else {
-      var covered = res.diaVoice.filter(function (v) { return v.full; });
-      diaD = covered.length
-        ? '粤语、闽南语、客家话、吴语的读音都取到了，按各区读音逐字比对负词库，未命中。'
-        : '部分方言未取到读音（' + res.diaVoice.filter(function (v) { return !v.full; }).map(function (v) { return v.name; }).join('、') + '），这些方言只做了提示，未完成比对。';
-      diaD += '已覆盖粤、闽南、客家、吴四区常用不雅词，但方言内部差异极大（同为粤语，广府与台山不同），仍不能替代本地人听感。';
+      var cov = res.diaCoverage || { full: true, n: 4 };
+      var missing = res.diaVoice.filter(function (v) { return !v.full; }).map(function (v) { return v.name; });
+      if (cov.full) {
+        diaD = '粤语、闽南语、客家话、吴语的读音都取到了，按各区读音逐字比对负词库，<b>没有命中任何不雅谐音</b>。';
+      } else {
+        diaD = '已比对 ' + cov.n + ' 个方言区（粤、闽南、客家、吴），<b>这 ' + cov.n + ' 区都没有命中</b>；' +
+          '但「' + missing.join('、') + '」没取到完整读音，<b>这几区没有查过</b>——' +
+          '「没查到」不等于「一定没问题」，如果你家讲这几种方言，请自己念一遍确认。';
+      }
+      diaD += '<br><span style="color:var(--mute)">方言内部差异极大（同为粤语，广府与台山读音就不同），机器比对不能替代本地人听感。</span>';
     }
+    var diaFull = !res.diaCoverage || res.diaCoverage.full;
     rows.push({
-      no: '06', t: '方言谐音', pill: dh ? (dh.exact ? 'p-bad' : 'p-mid') : 'p-ok',
-      pillTxt: dh ? dh.name + '「' + dh.word + '」✗' : '四区未命中 ✓',
+      no: '06', t: '方言谐音',
+      pill: dh ? (dh.exact ? 'p-bad' : 'p-mid') : (diaFull ? 'p-ok' : 'p-mid'),
+      pillTxt: dh ? dh.name + '「' + dh.word + '」✗'
+        : (diaFull ? '四区未命中 ✓' : '覆盖 ' + (res.diaCoverage ? res.diaCoverage.n : 4) + '/4 区'),
       d: diaD, s: s.dia, m: 15
     });
 
@@ -3907,13 +4080,18 @@ window.__CHARPOET__={"山":{"m":"大地隆起之高","img":"厚重不移","q":"�
     if (th) {
       trapD = '「' + th.surname + '」' + th.trap.mech + '，而名字首字「' + th.next + '」正好落在这个姓的雷区。' + th.trap.tip + '。这是姓氏自带的机制，不是名的错，但必须避开。';
     } else if (res.trap) {
-      trapD = '「' + res.surname + '」属高危姓（' + res.trap.mech + '）。本名未命中已知雷字，但该姓的谐音空间较大，' + res.trap.tip + '。';
+      /* 未命中就是没查到问题，这一项满分。
+         旧文案「但该姓的谐音空间较大…」放在 15/15 旁边，读起来像在扣分，
+         会让人以为「高危姓本身就要扣分」。现在把话说清楚。 */
+      trapD = '「' + res.surname + '」属高危姓（' + res.trap.mech + '）——这类姓容易和后面的字连成不雅的词，' +
+        '所以逐个查过。<b>本名没有踩到任何已知雷字，这一项不扣分。</b>' +
+        '只是留个提醒：' + res.trap.tip + '。';
     } else {
-      trapD = '「' + res.surname + '」不在姓氏雷区表内，无需夹带姓氏做额外排查。';
+      trapD = '「' + res.surname + '」不属于需要额外排查的高危姓，天然没有姓氏连读风险。';
     }
     rows.push({
       no: '07', t: '姓氏连读雷区', pill: pillCls(s.trap, 15),
-      pillTxt: th ? '命中「' + res.surname + th.next + '」✗' : (res.trap ? '高危姓，未命中 △' : '无雷区 ✓'),
+      pillTxt: th ? '命中「' + res.surname + th.next + '」✗' : '无雷区 ✓',
       d: trapD, s: s.trap, m: 15
     });
 
@@ -3944,8 +4122,9 @@ window.__CHARPOET__={"山":{"m":"大地隆起之高","img":"厚重不移","q":"�
       return '<div class="std"><div class="no">' + r.no + '</div>' +
         '<div><div class="t">' + r.t + ' <span class="pill ' + r.pill + '">' + r.pillTxt + '</span></div>' +
         '<div class="d">' + r.d + '</div></div>' +
-        '<div class="score-cell"><div class="s" style="color:' + toneColor(r.s, r.m) + '">' + r.s + '</div>' +
-        '<div class="m">/ ' + r.m + '</div>' +
+        '<div class="score-cell">' +
+        '<div class="s" style="color:' + toneColor(r.s, r.m) + ';background:' + toneSoft(r.s, r.m) + '">' +
+          r.s + '<span class="den">/' + r.m + '</span></div>' +
         '<div class="bar"><i data-w="' + (r.s / r.m * 100) + '" style="width:0;background:' + toneColor(r.s, r.m) + '"></i></div>' +
         '</div></div>';
     }).join('');
@@ -4272,10 +4451,18 @@ window.__CHARPOET__={"山":{"m":"大地隆起之高","img":"厚重不移","q":"�
     if (res.pyHits.length) bad.push('拼音连写有英文负面串');
     else good.push('拼音英文观感干净');
     var t = '';
-    if (good.length) t += '优点：' + good.join('；') + '。';
-    if (bad.length) t += '<span style="color:var(--red)">短板：' + bad.join('；') + '。</span>';
-    if (!bad.length) t += '八项标准都没有硬伤，是一个不需要担心的名字。';
-    return t;
+    /* 优点、短板拆成两行，各自带标签块。
+       原来是一段连排，红字紧贴蓝字，读起来像同一句话的两个颜色。 */
+    var out = '';
+    if (good.length) {
+      out += '<div class="sm-row sm-good"><span class="sm-tag">优点</span><span>' + good.join('；') + '</span></div>';
+    }
+    if (bad.length) {
+      out += '<div class="sm-row sm-bad"><span class="sm-tag">短板</span><span>' + bad.join('；') + '</span></div>';
+    } else {
+      out += '<div class="sm-row sm-none"><span class="sm-tag">结论</span><span>八项标准都没有硬伤，是一个不需要担心的名字。</span></div>';
+    }
+    return out;
   }
 
   /* 打开即空：不预填任何姓名，也不自动跑检测。
@@ -4283,6 +4470,7 @@ window.__CHARPOET__={"山":{"m":"大地隆起之高","img":"厚重不移","q":"�
      预填示例名会让人误以为那是一个已经检测过的结果页。 */
   $('#nameInput').value = '';
   $('#result').innerHTML = '';
+  var _ld0 = $('#landing'); if (_ld0) _ld0.style.display = '';
   $('#nameInput').focus();
 })();
 </script>
