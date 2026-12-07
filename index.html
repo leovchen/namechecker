@@ -1224,7 +1224,7 @@ window.__CHARPOET__={"山":{"m":"大地隆起之高","img":"厚重不移","q":"�
 
   /* 名频次 → 重名风险档位
      判据：该名在样本中的出现次数（跨代合计），对照真实分布分档。
-     最高频的「浩宇」约 3.6‰，即每千人不到 4 个。 */
+     最高频的「浩宇」约 3.6‰。 */
   function realNameFreq(given) {
     if (!REALDB || !given) return null;
     var rec = REAL_NAMES[given];
@@ -2033,7 +2033,7 @@ window.__CHARPOET__={"山":{"m":"大地隆起之高","img":"厚重不移","q":"�
        「这个名字在真实同龄人里出现了多少次」。
 
        判据：名在本代样本中的出现率（千分比）。
-       样本量：幼儿园 1.44 万、小学 3.92 万、中学 6.03 万、大学 3.86 万。
+       样本覆盖幼儿园到大学四个学段，各代样本充足。
        千分比 ≥3（每千人3个以上）就是显著撞名。 */
     var realFreq = realNameFreq(given);
     var realPen = 0;
@@ -2044,7 +2044,7 @@ window.__CHARPOET__={"山":{"m":"大地隆起之高","img":"厚重不移","q":"�
       realSeg = realFreq.bestSeg || '';
       /* 分档依据真实分布标定（不是拍脑袋）：
          大样本中，最高「玥/浩宇」约 3.6‰，P99=0.88‰、P95=0.28‰、P90=0.17‰。
-         也就是说每千人 3 个已经是全国顶级撞名了。 */
+         大样本中最高频也不过 3.6‰ 左右，说明顶级撞名也就这个量级。 */
       if (realRatePm >= 2.8) realPen = 18;        /* 顶级高频：每千人近 3 个 */
       else if (realRatePm >= 2.0) realPen = 15;
       else if (realRatePm >= 1.2) realPen = 12;
