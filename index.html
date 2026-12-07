@@ -393,15 +393,30 @@ footer b{color:var(--ink2);font-weight:600;letter-spacing:.04em}
   display:inline-block;font-size:10.5px;padding:1.5px 7px;border-radius:99px;
   background:var(--gold-soft);color:#8a6a35;letter-spacing:.06em;margin-bottom:7px;
 }
+/* 三种空状态各自定色：默认（好）、偏低（琥珀）、硬伤（红） */
 .sug-empty.sug-weak{background:rgba(180,140,60,.06);border-color:rgba(180,140,60,.24)}
 .sug-empty.sug-hard{background:rgba(163,74,74,.05);border-color:rgba(163,74,74,.22)}
-.se-mark{display:flex;gap:16px;padding:20px 28px 26px;align-items:flex-start}
+
+/* 原来 .se-mark 被定义了两次、互相覆盖：
+   第一条当容器用（flex+padding），第二条当圆形图标用（38x38 圆），
+   结果后一条赢，圆变成了整个卡片的外框——图标缩成小块、文字被挤到下方。
+   现在拆成 .se-inner（容器）和 .se-mark（圆标）。 */
+.sug-empty{padding:24px 28px}
+.se-inner{display:flex;gap:15px;align-items:flex-start}
 .se-mark{
-  width:38px;height:38px;border-radius:99px;background:var(--green-soft);color:var(--green);
-  display:flex;align-items:center;justify-content:center;font-size:18px;flex:none;
+  width:30px;height:30px;border-radius:99px;flex:none;
+  background:var(--green-soft);color:var(--green);
+  display:flex;align-items:center;justify-content:center;
+  font-size:15px;font-weight:700;line-height:1;margin-top:2px;
 }
-.se-t{font-size:15px;font-weight:700;letter-spacing:.04em;margin-bottom:5px}
-.se-d{font-size:13.5px;color:var(--ink2);line-height:1.85;max-width:660px}
+/* 硬伤场景：警示图标必须是红的，不能沿用「通过」的绿色 */
+.sug-hard .se-mark{background:var(--red-soft);color:var(--red)}
+.sug-weak .se-mark{background:var(--amber-soft);color:var(--amber)}
+
+.se-t{font-size:15px;font-weight:700;letter-spacing:.04em;margin-bottom:6px;color:var(--ink)}
+.sug-hard .se-t{color:var(--red)}
+.sug-weak .se-t{color:#8a6314}
+.se-d{font-size:13.5px;color:var(--ink2);line-height:1.88;max-width:620px}
 
 /* ---------- review ---------- */
 .review-panel{border-left:2px solid var(--gold)}
@@ -4331,20 +4346,28 @@ window.__CHARPOET__={"山":{"m":"大地隆起之高","img":"厚重不移","q":"�
     if (!s.length) {
       /* 「没建议」有三种完全不同的原因，必须分开说，不能一律讲「不需要改」。
          混在一起讲是撒谎：有谐音硬伤的名字（杨伟→阳萎）绝不是「不需要改」。 */
+      /* 同一句话里不要说两遍同一种问题：
+         「屎真香」在普通话和方言里撞的是同一个词，并列会读成「短板是A、B」，
+         但 A、B 其实是一回事。去重后只保留最强的那个说法。 */
       var hardWhy = [];
+      var seenWord = {};
       if (res.hom && res.hom.length) {
+        seenWord[res.hom[0].word] = 1;
         hardWhy.push('「' + res.hom[0].word + '」这个谐音');
       }
       if (res.trapHit) hardWhy.push('姓氏「' + res.surname + '」的连读雷区');
-      if (res.diaHits && res.diaHits.length) hardWhy.push('方言里读成「' + res.diaHits[0].word + '」');
+      if (res.diaHits && res.diaHits.length && !seenWord[res.diaHits[0].word]) {
+        hardWhy.push('方言里读成「' + res.diaHits[0].word + '」');
+      }
       if (hardWhy.length) {
         return '<div class="sug-empty sug-hard">' +
+          '<div class="se-inner">' +
           '<div class="se-mark">!</div>' +
-          '<div><div class="se-t">问题卡在字本身，不是换一个字能解决的</div>' +
-          '<div class="se-d">这个名字的短板是' + hardWhy.join('、') + '，而它来自<b>保留下来的那个字与姓氏的组合</b>。' +
-          '只换其中一个字，谐音依然成立——所以这里没有给出「改一个字」的建议，' +
-          '因为给了也不解决问题。<br>真要改，方向是<b>换掉出问题的那一字</b>（比如把撞谐音的字整个换掉），' +
-          '而不是在原有读音上做微调。</div></div></div>';
+          '<div><div class="se-t">问题卡在这个字本身，换一个字解决不了</div>' +
+          '<div class="se-d">短板是' + hardWhy.join('、') + '，而它来自<b>姓氏与保留字连读</b>这个组合。' +
+          '只换掉其中一个字，谐音依旧成立，所以这里不给「改一个字」的建议——给了也不解决问题。<br>' +
+          '真要改，方向是把<b>撞上谐音的那个字整个换掉</b>，而不是在原读音上微调。</div>' +
+          '</div></div></div>';
       }
       /* 第三种情况：没有谐音硬伤，但某些维度确实偏低（平仄 11-16、字级等）。
          1000 名审计发现 33 个名字落入这个夹缝：分数<80 却被告知「不需要改」。
@@ -4355,18 +4378,22 @@ window.__CHARPOET__={"山":{"m":"大地隆起之高","img":"厚重不移","q":"�
       if (res.scores.net <= 11) weak.push('重名压力（' + res.scores.net + '/20）');
       if (weak.length) {
         return '<div class="sug-empty sug-weak">' +
+          '<div class="se-inner">' +
           '<div class="se-mark">·</div>' +
-          '<div><div class="se-t">没有硬伤，但这几处确实偏低</div>' +
+          '<div><div class="se-t">没有硬伤，但这几处偏低</div>' +
           '<div class="se-d">' + weak.join('、') + '。<br>' +
-          '这里没给具体的字，不是没有方向——而是<b>下面这些短板要通过调整读音或换用字来解决</b>，' +
-          '硬凑一个现成名字反而可能把别的维度拖下去。建议按短板顺序逐个试：先看尾字声调，再看用字笔画与字级。</div></div></div>';
+          '这里没有点名具体换成哪个字，是因为这类短板要靠<b>调读音或换同族字</b>来补，' +
+          '硬凑一个现成名字，容易把别的维度拖下去。建议按顺序试：先看尾字声调，再看笔画与字级。</div>' +
+          '</div></div></div>';
       }
       return '<div class="sug-empty">' +
+        '<div class="se-inner">' +
         '<div class="se-mark">✓</div>' +
         '<div><div class="se-t">这个名字不需要改</div>' +
-        '<div class="se-d">八项标准里没有需要动手的短板。特别是「二级字就一定换成一级字」是常见误区——' +
-        '像「芊」这种七画、结构简单、只读一个音的字，换掉它反而是审美倒退。' +
-        '如果只是想换个感觉，可以自己调整末字的韵母，让尾音更亮。</div></div></div>';
+        '<div class="se-d">八项标准里没有需要动手的短板。「二级字就该换成一级字」是常见误区——' +
+        '像「芊」这种七画、结构简单、只读一个音的字，换掉反而是审美倒退。' +
+        '如果只是想换个感觉，可以自己调末字的韵母，让尾音更亮。</div>' +
+        '</div></div></div>';
     }
     var gLabel = res.gender === 'm' ? '男' : res.gender === 'f' ? '女' : '中性';
     var top3 = s.slice(0, 3);
