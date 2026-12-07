@@ -370,6 +370,7 @@ footer b{color:var(--ink2);font-weight:600;letter-spacing:.04em}
   display:inline-block;font-size:10.5px;padding:1.5px 7px;border-radius:99px;
   background:var(--gold-soft);color:#8a6a35;letter-spacing:.06em;margin-bottom:7px;
 }
+.sug-empty.sug-weak{background:rgba(180,140,60,.06);border-color:rgba(180,140,60,.24)}
 .sug-empty.sug-hard{background:rgba(163,74,74,.05);border-color:rgba(163,74,74,.22)}
 .se-mark{display:flex;gap:16px;padding:20px 28px 26px;align-items:flex-start}
 .se-mark{
@@ -2976,7 +2977,11 @@ window.__CHARPOET__={"山":{"m":"大地隆起之高","img":"厚重不移","q":"�
             '尾音收得开、不憋气，整体读着比原来顺。'
         });
       });
-      if (out.length >= 2) return out.slice(0, 3);
+      if (out.length >= 2) {
+        /* 同样要先补 candTotal，否则界面显示「新名八项得分 — / 100」 */
+        tagScores(out, res);
+        return out.slice(0, 3);
+      }
     }
 
     /* 末字为仄 → 换平声同韵/近韵（真实库里找不到时的兜底） */
@@ -4115,6 +4120,21 @@ window.__CHARPOET__={"山":{"m":"大地隆起之高","img":"厚重不移","q":"�
           '只换其中一个字，谐音依然成立——所以这里没有给出「改一个字」的建议，' +
           '因为给了也不解决问题。<br>真要改，方向是<b>换掉出问题的那一字</b>（比如把撞谐音的字整个换掉），' +
           '而不是在原有读音上做微调。</div></div></div>';
+      }
+      /* 第三种情况：没有谐音硬伤，但某些维度确实偏低（平仄 11-16、字级等）。
+         1000 名审计发现 33 个名字落入这个夹缝：分数<80 却被告知「不需要改」。
+         说「不需要改」是失真的——平仄 11 分确实该调。 */
+      var weak = [];
+      if (res.scores.ping <= 16) weak.push('声调起伏（平仄 ' + res.scores.ping + '/20）');
+      if (res.scores.lv <= 16) weak.push('用字字级（' + res.scores.lv + '/20）');
+      if (res.scores.net <= 11) weak.push('重名压力（' + res.scores.net + '/20）');
+      if (weak.length) {
+        return '<div class="sug-empty sug-weak">' +
+          '<div class="se-mark">·</div>' +
+          '<div><div class="se-t">没有硬伤，但这几处确实偏低</div>' +
+          '<div class="se-d">' + weak.join('、') + '。<br>' +
+          '这里没给具体的字，不是没有方向——而是<b>下面这些短板要通过调整读音或换用字来解决</b>，' +
+          '硬凑一个现成名字反而可能把别的维度拖下去。建议按短板顺序逐个试：先看尾字声调，再看用字笔画与字级。</div></div></div>';
       }
       return '<div class="sug-empty">' +
         '<div class="se-mark">✓</div>' +
